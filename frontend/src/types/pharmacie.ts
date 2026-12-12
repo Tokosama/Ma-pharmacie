@@ -1,3 +1,18 @@
+export const JOURS = [
+  "lundi",
+  "mardi",
+  "mercredi",
+  "jeudi",
+  "vendredi",
+  "samedi",
+  "dimanche",
+] as const;
+
+export type JourSemaine = (typeof JOURS)[number];
+
+// Un jour fermé vaut null ou est absent
+export type Creneau = { ouverture: string; fermeture: string };
+export type Horaires = Partial<Record<JourSemaine, Creneau | null>>;
 export interface Pharmacie {
   id: string;
   nom: string;

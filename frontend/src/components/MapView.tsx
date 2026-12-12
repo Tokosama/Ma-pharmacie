@@ -31,34 +31,43 @@ const InvalidateMapSize = () => {
   return null;
 };
 
-const LocateControl = ({ userPosition }: { userPosition: [number, number] | null }) => {
+const LocateControl = ({
+  userPosition,
+}: {
+  userPosition: [number, number] | null;
+}) => {
   const map = useMap();
 
- const handleLocate = () => {
-  if (userPosition) {
-    map.setView(userPosition, 16);
-    return;
-  }
-
-  navigator.geolocation.getCurrentPosition(
-    (position) => {
-      const { latitude, longitude } = position.coords;
-      map.setView([latitude, longitude], 16);
-    },
-    (error) => {
-      if (error.code === error.PERMISSION_DENIED) {
-        alert("Vous avez bloqué la localisation. Autorisez-la dans les paramètres de votre navigateur pour utiliser cette fonctionnalité.");
-      } else {
-        console.error("Erreur de géolocalisation :", error.message);
-      }
+  const handleLocate = () => {
+    if (userPosition) {
+      map.setView(userPosition, 16);
+      return;
     }
-  );
-};
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude } = position.coords;
+        map.setView([latitude, longitude], 16);
+      },
+      (error) => {
+        if (error.code === error.PERMISSION_DENIED) {
+          alert(
+            "Vous avez bloqué la localisation. Autorisez-la dans les paramètres de votre navigateur pour utiliser cette fonctionnalité.",
+          );
+        } else {
+          console.error("Erreur de géolocalisation :", error.message);
+        }
+      },
+    );
+  };
 
   return <LocateButton onLocate={handleLocate} />;
 };
+type MapViewProps = {
+  onSelectPharmacie: (pharmacie: Pharmacie) => void;
+};
 
-export const MapView = () => {
+export const MapView = ({ onSelectPharmacie }: MapViewProps) => {
   const mapId = useId();
   const [pharmacies, setPharmacies] = useState<Pharmacie[]>([]);
 
@@ -111,12 +120,14 @@ export const MapView = () => {
           <Marker
             key={pharmacie.id}
             position={[Number(pharmacie.latitude), Number(pharmacie.longitude)]}
+            eventHandlers={{ click: () => onSelectPharmacie(pharmacie) }}
           >
-            <Popup>{pharmacie.nom}</Popup>
+            {" "}
           </Marker>
         ))}
         <InvalidateMapSize />
-<LocateControl userPosition={userPosition} />      </MapContainer>
+        <LocateControl userPosition={userPosition} />{" "}
+      </MapContainer>
     </div>
   );
 };

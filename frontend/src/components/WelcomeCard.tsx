@@ -7,7 +7,7 @@ export const WelcomeCard = ({  onViewPharmacies,
 }) => {
   return (
     <div className=" shadow-lg w-full relative overflow-hidden bg-primary-50/50 mx-3 p-4 tablet:px-6 tablet:pt-8 tablet:pb-6 text-primary-950 rounded-xl max-w-[525px]">
-      <div className="absolute inset-0 blur-[150px]">
+      <div className="absolute inset-0 blur-[100px]">
         <svg
           className="w-full h-full"
           viewBox="0 0 351 213"

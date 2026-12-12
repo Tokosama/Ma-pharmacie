@@ -14,59 +14,90 @@ export const Header = ({
 }) => {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
+  const cityButton = (
+    <button
+      className={` flex ${currentView == "grid" ? "bg-primary-800/30 px-2 py-1 rounded-md  w-8 h-8" : ""}`}
+      onClick={() => {
+        onCityClick();
+      }}
+    >
+      <MapPinHouse
+        className={` text-primary-800 ${currentView === "grid" ? "w-4.5 h-4.5" : "w-7 h-7"} `}
+        strokeWidth={currentView == "grid" ? 2 : 2}
+      />{" "}
+      <span className=" hidden tablet:flex text-2xl ml-2 text-primary-800">
+        Ville
+      </span>
+    </button>
+  );
+
   return (
     <>
-      {!isSearchOpen && (
-        <div className="flex border-2 h-12 px-4 py-1 mt-3 rounded-lg mx-3  border-primary-800/20  justify-between items-center bg-neutral-300/30 backdrop-blur-[2px] shadow-md ">
-          <button
-            className=""
-            onClick={() => setIsSearchOpen(true)}
-          >
-            <Search
-              className="w-6 h-6 text-primary-800"
-              strokeWidth={2}
-            />
-          </button>
-          <div className=" flex">
-            <Image
-              src="/mobileLogo.png"
-              alt="Ma Pharmacie"
-              width={186}
-              height={41}
-            />
+      {/* Mobile : recherche repliée derrière la loupe */}
+      <div className="tablet:hidden">
+        {!isSearchOpen && (
+          <div className="flex  h-12 px-4 py-1 mt-3 rounded-lg mx-3    justify-between items-center bg-white/30 backdrop-blur-[2px] shadow-mobile ">
+            <button className="" onClick={() => setIsSearchOpen(true)}>
+              <Search className="w-6 h-6 text-primary-800" strokeWidth={2} />
+            </button>
+            <div className=" flex">
+              <Image
+                src="/mobileLogo.png"
+                alt="Ma Pharmacie"
+                width={186}
+                height={41}
+              />
+            </div>
+            {cityButton}
           </div>
-          <button
-            className={`${currentView == "grid" ? "bg-primary-800/30 px-2 py-1 rounded-md  w-8 h-8" : ""}`}
-            onClick={() => {
-              onCityClick();
-            }}
-          >
-            <MapPinHouse
-              className={` text-primary-800 ${currentView === "grid" ? "w-4.5 h-4.5" : "w-7 h-7"} `}
-              strokeWidth={currentView == "grid" ? 2 : 2}
-            />{" "}
-          </button>
-        </div>
-      )}
+        )}
 
-      {isSearchOpen && (
-        <div className="flex  h-12 relative flex-1 py-1.5  mt-3 rounded-lg mx-3  border-primary-800  justify-between bg-neutral-300/30 backdrop-blur-xs shadow-md ">
-          <button
-            className="absolute left-3 top-1/2 -translate-y-1/2"
-            onClick={() => setIsSearchOpen(false)}
-          >
-            <X className="text-error-400" />
-          </button>
+        {isSearchOpen && (
+          <div className="flex  h-12 relative flex-1 py-1.5  mt-3 rounded-lg mx-3  border-primary-800  justify-between bg-neutral-300/30 backdrop-blur-xs shadow-md ">
+            <button
+              className="absolute left-3 top-1/2 -translate-y-1/2"
+              onClick={() => setIsSearchOpen(false)}
+            >
+              <X className="text-error-400" />
+            </button>
+            <input
+              className="rounded-lg mx-2 border border-primary-800  w-full pl-10 py-2 h-9 "
+              placeholder="Ex: Cité arconville, La madone..."
+              type="text"
+            />
+            <button className=" bg-secondary-800/80  w-7.5 h-7.5 flex justify-center items-center absolute right-3 top-1/2 -translate-y-1/2 rounded-[5px] ">
+              <Search className=" w-6 h-6 text-white" />
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Tablette et desktop : champ de recherche toujours visible */}
+      <div className="hidden tablet:flex mx-12 mt-9 h-13.5 items-center gap-6 rounded-lg  border-primary-800 shadow-header bg-white/30 px-16  backdrop-blur-[2px]">
+        <Image
+          src="/mobileLogo.png"
+          alt="Ma Pharmacie"
+          width={186}
+          height={41}
+          className="h-auto w-44 shrink-0"
+        />
+        <div className="relative ml-auto w-1/2 max-w-180 mr-12">
           <input
-            className="rounded-lg mx-2 border border-primary-800  w-full pl-10 py-2 h-9 "
-            placeholder="Ex: Cité arconville, La madone..."
+            className="h-10 w-full rounded-md border border-neutral-400 bg-neutral-100/50 pl-3 pr-10 text-sm placeholder:text-neutral-500 focus:border-primary-800 focus:border-2 focus:outline-none"
+            placeholder="Ex: Cité arconville, La madone ..."
             type="text"
           />
-          <button className=" bg-secondary-800/80  w-7.5 h-7.5 flex justify-center items-center absolute right-3 top-1/2 -translate-y-1/2 rounded-[5px] ">
-            <Search className=" w-6 h-6 text-white" />
+          <button
+            type="button"
+            aria-label="Rechercher"
+            className="absolute right-3 top-1/2 -translate-y-1/2"
+          >
+            <Search className="h-5 w-5 text-secondary-600" />
           </button>
         </div>
-      )}
+        {cityButton}
+      </div>
+     
     </>
   );
 };

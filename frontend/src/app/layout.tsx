@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Barlow_Condensed, Outfit } from "next/font/google";
 import "./globals.css";
 
@@ -17,6 +17,11 @@ export const metadata: Metadata = {
   title: "Ma Pharmacie de Garde | Pharmacies ouvertes et de garde au Bénin",
   description:
     "Trouvez en quelques secondes les pharmacies ouvertes et de garde autour de vous. Cartographie interactive, géolocalisation et itinéraire vers la pharmacie la plus proche à Cotonou, Calavi et partout au Bénin.",
+};
+export const viewport: Viewport = {
+  viewportFit: "cover",
+    themeColor: "#f9f7f2", // beige de ta carte, à ajuster
+
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -70,13 +70,18 @@
   --shadow-lg: 0 10px 20px rgba(0, 0, 0, 0.15), 0 3px 6px rgba(0, 0, 0, 0.1);
   --shadow-xl: 0 15px 25px rgba(0, 0, 0, 0.15), 0 5px 10px rgba(0, 0, 0, 0.05);
   --shadow-2xl: 0 20px 40px rgba(0, 0, 0, 0.2);
-
+--shadow-header:
+  0 1px 11px RGB(116, 177, 146),
+  0 2px 12px RGB(161, 224, 221);
+--shadow-header-mobile:
+  0 1px 6px RGB(116, 177, 146),
+  0 2px 12px RGB(161, 224, 221);
   /*breakpoint*/
 
-   --breakpoint-tablet: 48rem;   /* 768px */
-  --breakpoint-desktop: 90rem;  /* 1440px */
-
+  --breakpoint-tablet: 48rem; /* 768px */
+  --breakpoint-desktop: 90rem; /* 1440px */
 }
+
 
 @media (prefers-color-scheme: light) {
   :root {
