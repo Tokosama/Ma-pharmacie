@@ -47,11 +47,13 @@ const getPharmacieByName = asyncHandler(async (req, res) => {
   if (!nom || typeof nom !== "string") {
     return sendError(res, "Veuillez fournir un nom à rechercher");
   }
-  const pharmacieInformations = await pharmacieService.getPharmacieByName(nom);
-  console.log(nom);
-  if (pharmacieInformations.length == 0) {
-    return sendError(res, "Cette pharmacie n'existe pas", 404);
+
+  if (nom.trim().length < 2) {
+    return sendSuccess(res, []);
   }
+
+  const pharmacieInformations = await pharmacieService.getPharmacieByName(nom);
+
   const success = sendSuccess(res, pharmacieInformations);
   return success;
 });

@@ -34,3 +34,18 @@ export const getPharmaciesDeGarde = async (): Promise<Pharmacie[]> => {
   const json = await res.json();
   return json.data as Pharmacie[];
 };
+
+export const getPharmacieByName = async (
+  pharmacieName: string,
+): Promise<Pharmacie[]> => {
+  const params = new URLSearchParams({ nom: pharmacieName.trim() });
+  const res = await fetch(
+    `${process.env.NEXT_PUBLIC_API_URL}/pharmacies/search?${params}`,
+  );
+  if (!res.ok) {
+    throw new Error("Impossible d'effectuer la recherche");
+  }
+
+  const json = await res.json();
+  return json.data as Pharmacie[];
+};

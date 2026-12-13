@@ -19,6 +19,10 @@ import { getPharmacies } from "@/lib/api";
 import { Pharmacie } from "@/types/pharmacie";
 import { LocateButton } from "./LocateButton";
 
+export type MapTarget = {
+  position: [number, number];
+  zoom: number;
+};
 const InvalidateMapSize = () => {
   const map = useMap();
 
@@ -40,14 +44,14 @@ const LocateControl = ({
 
   const handleLocate = () => {
     if (userPosition) {
-      map.setView(userPosition, 16);
+      map.flyTo(userPosition, 17);
       return;
     }
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
         const { latitude, longitude } = position.coords;
-        map.setView([latitude, longitude], 16);
+        map.flyTo([latitude, longitude], 17);
       },
       (error) => {
         if (error.code === error.PERMISSION_DENIED) {
@@ -63,11 +67,23 @@ const LocateControl = ({
 
   return <LocateButton onLocate={handleLocate} />;
 };
+const FlyToTarget = ({ target }: { target: MapTarget | null }) => {
+  const map = useMap();
+
+  useEffect(() => {
+    if (target) {
+      map.flyTo(target.position, target.zoom);
+    }
+  }, [map, target]);
+
+  return null;
+};
 type MapViewProps = {
   onSelectPharmacie: (pharmacie: Pharmacie) => void;
+  mapTarget: MapTarget | null;
 };
 
-export const MapView = ({ onSelectPharmacie }: MapViewProps) => {
+export const MapView = ({ onSelectPharmacie, mapTarget }: MapViewProps) => {
   const mapId = useId();
   const [pharmacies, setPharmacies] = useState<Pharmacie[]>([]);
 
@@ -126,6 +142,7 @@ export const MapView = ({ onSelectPharmacie }: MapViewProps) => {
           </Marker>
         ))}
         <InvalidateMapSize />
+        <FlyToTarget target={mapTarget} />
         <LocateControl userPosition={userPosition} />{" "}
       </MapContainer>
     </div>

@@ -7,9 +7,11 @@ import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { LocateButton } from "@/components/LocateButton";
 import { Ville } from "@/types/ville";
-import { getPharmaciesDeGarde, getVilles } from "@/lib/api";
-import { CityGrid } from "@/components/cityGrid";
+import { getPharmaciesDeGarde, getVilles, getPharmacieByName } from "@/lib/api";
+import { CityGrid } from "@/components/CityGrid";
 import { PharmacieCard } from "@/components/PharmacieCard";
+import { Pharmacie } from "@/types/pharmacie";
+import { MapTarget } from "@/components/MapView";
 
 const MapView = dynamic(
   () => import("@/components/MapView").then((mod) => mod.MapView),
@@ -57,16 +59,59 @@ export default function Home() {
     };
     fetchGardes();
   }, []);
+
+  const [searchResults, setSearchResults] = useState<Pharmacie[] | null>(null);
+  const [searchError, setSearchError] = useState(false);
+
+  const handleSearch = async (nom: string) => {
+    try {
+      setSearchError(false);
+      const data = await getPharmacieByName(nom);
+      setSearchResults(data);
+      console.log(data); // pour vérifier, à retirer ensuite
+    } catch (err) {
+      console.error(err);
+      setSearchError(true);
+    }
+  };
+  const [mapTarget, setMapTarget] = useState<MapTarget | null>(null);
+
+  const handleSelectSearchResult = (pharmacie: Pharmacie) => {
+    // setSelectedPharmacie(pharmacie);
+    setMapTarget({
+      position: [Number(pharmacie.latitude), Number(pharmacie.longitude)],
+      zoom: 17,
+    });
+    setCurrentView("map");
+  };
+  const handleSelectCity = (ville: Ville) => {
+    setMapTarget({
+      position: [Number(ville.latitude), Number(ville.longitude)],
+      zoom: 14,
+    });
+    setCurrentView("map");
+  };
   return (
     <main className="relative h-dvh w-full overflow-hidden">
       {/* Header, MapView, WelcomeCard viendront ici */}
-      <MapView onSelectPharmacie={setSelectedPharmacie} />
+      <MapView
+        onSelectPharmacie={handleSelectSearchResult}
+        mapTarget={mapTarget}
+      />
       <div
         className={`relative ${currentView !== "welcome" && !selectedPharmacie ? "z-30" : ""}`}
       >
         <Header
           currentView={currentView}
           onCityClick={onCityClick}
+          onSearch={handleSearch}
+          searchResults={searchResults}
+          searchError={searchError}
+          onSelectResult={handleSelectSearchResult}
+          onClearSearch={() => {
+            setSearchResults(null);
+            setSearchError(false);
+          }}
         />
       </div>
 
@@ -83,7 +128,7 @@ export default function Home() {
           <div className="absolute inset-0 z-10  backdrop-blur-[2px]" />
           <CityGrid
             villes={villes}
-            onSelectCity={(ville) => console.log(ville.nom)}
+            onSelectCity={handleSelectCity}
           />
         </>
       )}
