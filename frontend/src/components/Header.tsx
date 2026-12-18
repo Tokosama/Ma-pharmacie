@@ -46,7 +46,7 @@ export const Header = ({
 
   const cityButton = (
     <button
-      className={` flex ${currentView == "grid" ? "bg-primary-800/30 px-2 py-1 rounded-md  w-8 h-8" : ""}`}
+      className={` flex ${currentView == "grid" ? "bg-primary-800/30 px-2 py-1 rounded-md  w-8 h-8 tablet:w-auto tablet:h-auto justify-center items-center" : ""}`}
       onClick={() => {
         onCityClick();
       }}
@@ -103,7 +103,7 @@ export const Header = ({
                 onChange={(e)=>handleChange(e.target.value)}
               />
               <button type="submit" aria-label="Rechercher" className=" bg-secondary-800/80  w-7.5 h-7.5 flex justify-center items-center absolute right-3 top-1/2 -translate-y-1/2 rounded-[5px] ">
-                <Search className=" w-6 h-6 text-white" />
+                <Search className=" w-4 h-4 text-white" />
               </button>
             </form>
             <SearchResults
@@ -127,7 +127,7 @@ export const Header = ({
           />
           <form onSubmit={handleSubmit} className="relative ml-auto w-1/2 max-w-180 mr-12">
             <input
-              className="h-10 w-full rounded-md border border-neutral-400 bg-neutral-100/50 pl-6 pr-10 text-md text-neutral-700 placeholder:text-neutral-500 focus:border-primary-700 focus:shadow-sm focus:border-2 focus:outline-none"
+              className="h-10 w-full rounded-md border border-neutral-100 bg-neutral-100/50 pl-6 pr-10 text-md text-neutral-700 placeholder:text-neutral-500 focus:border-primary-700 focus:shadow-sm focus:border-2 focus:outline-none"
               placeholder="Ex: Cité arconville, La madone ..."
               type="text"
               value={query}

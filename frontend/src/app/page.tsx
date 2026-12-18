@@ -1,17 +1,22 @@
 "use client";
-
 import { Header } from "@/components/Header";
 import { WelcomeCard } from "@/components/WelcomeCard";
-import { useEffect, useState } from "react";
-
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { LocateButton } from "@/components/LocateButton";
 import { Ville } from "@/types/ville";
-import { getPharmaciesDeGarde, getVilles, getPharmacieByName } from "@/lib/api";
+import { getPharmaciesDeGarde, getVilles, getPharmacieByName, getItineraire } from "@/lib/api";
 import { CityGrid } from "@/components/CityGrid";
 import { PharmacieCard } from "@/components/PharmacieCard";
 import { Pharmacie } from "@/types/pharmacie";
 import { MapTarget } from "@/components/MapView";
+import { useUserPosition } from "@/hooks/useUserPosition";
+import { Itineraire, Profile } from "@/types/itineraire";
+import { RouteInfo, RouteStatus } from "@/components/RouteInfo";
+
+type View = "welcome" | "map" | "grid";
+
+
 
 const MapView = dynamic(
   () => import("@/components/MapView").then((mod) => mod.MapView),
@@ -20,7 +25,6 @@ const MapView = dynamic(
   },
 );
 
-type View = "welcome" | "map" | "grid";
 
 export default function Home() {
   const [currentView, setCurrentView] = useState<View>("welcome");
@@ -35,7 +39,14 @@ export default function Home() {
     setCurrentView("map");
   };
   const [villes, setVilles] = useState<Ville[]>([]);
-
+  const userPosition = useUserPosition();
+  const [route, setRoute] = useState<Itineraire | null>(null);
+  const [routeDestination, setRouteDestination] = useState<Pharmacie | null>(
+    null,
+  );
+  const [routeProfile, setRouteProfile] = useState<Profile>("driving-car");
+  const [routeStatus, setRouteStatus] = useState<RouteStatus>("idle");
+  const routeRequestId = useRef(0);
   useEffect(() => {
     const fetchVilles = async () => {
       const data = await getVilles();
@@ -91,12 +102,56 @@ export default function Home() {
     });
     setCurrentView("map");
   };
+  const loadRoute = async (destination: Pharmacie, profile: Profile) => {
+    if (!userPosition) {
+      setRoute(null);
+      setRouteStatus("no-position");
+      return;
+    }
+    const id = ++routeRequestId.current;
+    setRouteStatus("loading");
+    try {
+      const data = await getItineraire(
+        userPosition,
+        [Number(destination.latitude), Number(destination.longitude)],
+        profile,
+      );
+      if (id !== routeRequestId.current) return; // réponse périmée, on l'ignore
+      setRoute(data);
+      setRouteStatus("idle");
+    } catch (err) {
+      if (id !== routeRequestId.current) return;
+      console.error(err);
+      setRoute(null);
+      setRouteStatus("error");
+    }
+  };
+
+  const handleShowRoute = (pharmacie: Pharmacie) => {
+    setSelectedPharmacie(null);
+    setRouteDestination(pharmacie);
+    loadRoute(pharmacie, routeProfile);
+  };
+
+  const handleChangeProfile = (profile: Profile) => {
+    setRouteProfile(profile);
+    if (routeDestination) loadRoute(routeDestination, profile);
+  };
+
+  const handleCloseRoute = () => {
+    routeRequestId.current++;
+    setRouteDestination(null);
+    setRoute(null);
+    setRouteStatus("idle");
+  };
   return (
     <main className="relative h-dvh w-full overflow-hidden">
       {/* Header, MapView, WelcomeCard viendront ici */}
       <MapView
-        onSelectPharmacie={handleSelectSearchResult}
+        onSelectPharmacie={setSelectedPharmacie}
         mapTarget={mapTarget}
+        userPosition={userPosition}
+        route={route}
       />
       <div
         className={`relative ${currentView !== "welcome" && !selectedPharmacie ? "z-30" : ""}`}
@@ -136,7 +191,20 @@ export default function Home() {
         <PharmacieCard
           pharmacie={selectedPharmacie}
           isDeGarde={gardeIds.has(selectedPharmacie.id)}
-          onClose={() => setSelectedPharmacie(null)}
+          onClose={() => {
+            setSelectedPharmacie(null);
+          }}
+          onShowRoute={() => handleShowRoute(selectedPharmacie)}
+        />
+      )}
+      {routeDestination && (
+        <RouteInfo
+          destinationName={routeDestination.nom}
+          route={route}
+          status={routeStatus}
+          profile={routeProfile}
+          onChangeProfile={handleChangeProfile}
+          onClose={handleCloseRoute}
         />
       )}
     </main>

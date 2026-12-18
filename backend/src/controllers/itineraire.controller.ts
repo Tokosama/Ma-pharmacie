@@ -2,16 +2,19 @@ import { itineraireService } from "../services/itineraire.service.js";
 import { sendError, sendSuccess } from "../utils/apiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 
+const toNumber = (value: unknown): number =>
+  typeof value === "string" && value.trim() !== "" ? Number(value) : NaN;
+
 const getItineraire = asyncHandler(async (req, res) => {
   const { latDepart, lonDepart, latArrivee, lonArrivee, profile } = req.query;
 
-  if (
-    typeof latDepart !== "string" ||
-    typeof lonDepart !== "string" ||
-    typeof latArrivee !== "string" ||
-    typeof lonArrivee !== "string"
-  ) {
-    return sendError(res, "Renseigne des valeurs valide");
+  const latD = toNumber(latDepart);
+  const lonD = toNumber(lonDepart);
+  const latA = toNumber(latArrivee);
+  const lonA = toNumber(lonArrivee);
+
+  if (![latD, lonD, latA, lonA].every(Number.isFinite)) {
+    return sendError(res, "Renseigne des valeurs valides");
   }
 
   if (profile !== "driving-car" && profile !== "foot-walking") {
@@ -19,15 +22,14 @@ const getItineraire = asyncHandler(async (req, res) => {
   }
 
   const itineraire = await itineraireService.getItineraire(
-    latDepart,
-    lonDepart,
-    latArrivee,
-    lonArrivee,
+    latD,
+    lonD,
+    latA,
+    lonA,
     profile,
   );
 
-  const success = sendSuccess(res, itineraire);
-  return success;
+  return sendSuccess(res, itineraire);
 });
 
 export const itineraireController = {
