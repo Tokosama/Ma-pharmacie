@@ -211,26 +211,33 @@ export default function Home() {
           />
         )}
       </AnimatePresence>
-      {selectedPharmacie && (
-        <PharmacieCard
-          pharmacie={selectedPharmacie}
-          isDeGarde={gardeIds.has(selectedPharmacie.id)}
-          onClose={() => {
-            setSelectedPharmacie(null);
-          }}
-          onShowRoute={() => handleShowRoute(selectedPharmacie)}
-        />
-      )}
-      {routeDestination && (
-        <RouteInfo
-          destinationName={routeDestination.nom}
-          route={route}
-          status={routeStatus}
-          profile={routeProfile}
-          onChangeProfile={handleChangeProfile}
-          onClose={handleCloseRoute}
-        />
-      )}
+      {/* Fiche et itinéraire : AnimatePresence les garde le temps de leur animation de sortie */}
+      <AnimatePresence>
+        {selectedPharmacie && (
+          <PharmacieCard
+            key={selectedPharmacie.id}
+            pharmacie={selectedPharmacie}
+            isDeGarde={gardeIds.has(selectedPharmacie.id)}
+            onClose={() => {
+              setSelectedPharmacie(null);
+            }}
+            onShowRoute={() => handleShowRoute(selectedPharmacie)}
+          />
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {routeDestination && (
+          <RouteInfo
+            key="route-info"
+            destinationName={routeDestination.nom}
+            route={route}
+            status={routeStatus}
+            profile={routeProfile}
+            onChangeProfile={handleChangeProfile}
+            onClose={handleCloseRoute}
+          />
+        )}
+      </AnimatePresence>
     </main>
   );
 }

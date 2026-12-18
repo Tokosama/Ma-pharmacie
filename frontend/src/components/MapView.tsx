@@ -30,13 +30,41 @@ const userIcon = L.divIcon({
   iconAnchor: [24, 24], // le centre de l'icône = la position réelle
   popupAnchor: [0, -24], // la bulle « Vous êtes ici » s'ouvre au-dessus
 });
-// Icônes des pharmacies : boutique avec enseigne (52×60).
-// La pointe sous la boutique (x 26, y 55) tombe exactement sur l'adresse.
+// Icônes des pharmacies : boutique avec enseigne, dessinée en 52×60 et affichée en 40×46.
+// La pointe sous la boutique (x 20, y 42 à cette taille) tombe exactement sur l'adresse.
 const pharmacyIconOptions = {
-  iconSize: [52, 60] as [number, number],
-  iconAnchor: [26, 55] as [number, number],
-  popupAnchor: [0, -52] as [number, number],
+  iconSize: [40, 46] as [number, number],
+  iconAnchor: [20, 42] as [number, number],
+  popupAnchor: [0, -40] as [number, number],
   className: "pharmacy-marker",
+};
+
+// Échelle des icônes selon le zoom : pleine taille de près, plus petites quand on dézoome
+const getMarkerScale = (zoom: number) => {
+  if (zoom >= 16) return 1;
+  if (zoom >= 15) return 0.9;
+  if (zoom >= 14) return 0.8;
+  if (zoom >= 13) return 0.7;
+  return 0.6;
+};
+
+// Met à jour la variable CSS --pharmacy-marker-scale à chaque fin de zoom (lue par globals.css)
+const MarkerScaleByZoom = () => {
+  const map = useMap();
+
+  useEffect(() => {
+    const update = () =>
+      map
+        .getContainer()
+        .style.setProperty("--pharmacy-marker-scale", String(getMarkerScale(map.getZoom())));
+    update();
+    map.on("zoomend", update);
+    return () => {
+      map.off("zoomend", update);
+    };
+  }, [map]);
+
+  return null;
 };
 const pharmacyIcons = {
   normal: L.icon({ iconUrl: "/icons/pharmacie.svg", ...pharmacyIconOptions }),
@@ -58,6 +86,21 @@ L.Icon.Default.mergeOptions({
   iconRetinaUrl,
   shadowUrl,
 });
+
+// Déplacements de la carte : un peu plus lents et plus doux que ceux de Leaflet par défaut
+const FLY_OPTIONS = { duration: 1.1, easeLinearity: 0.2 };
+
+// Petit rebond du marqueur cliqué (classe CSS .marker-bounce, retirée à la fin de l'animation)
+const bounceMarker = (marker: L.Marker) => {
+  const el = marker.getElement();
+  if (!el) return;
+  el.classList.remove("marker-bounce");
+  void el.offsetWidth; // relance l'animation si on reclique pendant le rebond
+  el.classList.add("marker-bounce");
+  el.addEventListener("animationend", () => el.classList.remove("marker-bounce"), {
+    once: true,
+  });
+};
 
 export type MapTarget = {
   position: [number, number];
@@ -82,19 +125,28 @@ const LocateControl = ({
   userPosition: [number, number] | null;
 }) => {
   const map = useMap();
+  // Vrai pendant la recherche de position puis le vol de la carte : la cible du bouton tourne
+  const [isLocating, setIsLocating] = useState(false);
+
+  const flyToUser = (position: [number, number]) => {
+    map.once("moveend", () => setIsLocating(false));
+    map.flyTo(position, 17, FLY_OPTIONS);
+  };
 
   const handleLocate = () => {
+    setIsLocating(true);
     if (userPosition) {
-      map.flyTo(userPosition, 17);
+      flyToUser(userPosition);
       return;
     }
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
         const { latitude, longitude } = position.coords;
-        map.flyTo([latitude, longitude], 17);
+        flyToUser([latitude, longitude]);
       },
       (error) => {
+        setIsLocating(false);
         if (error.code === error.PERMISSION_DENIED) {
           alert(
             "Vous avez bloqué la localisation. Autorisez-la dans les paramètres de votre navigateur pour utiliser cette fonctionnalité.",
@@ -106,7 +158,7 @@ const LocateControl = ({
     );
   };
 
-  return <LocateButton onLocate={handleLocate} />;
+  return <LocateButton onLocate={handleLocate} isLocating={isLocating} />;
 };
 
 const FlyToTarget = ({ target }: { target: MapTarget | null }) => {
@@ -114,7 +166,7 @@ const FlyToTarget = ({ target }: { target: MapTarget | null }) => {
 
   useEffect(() => {
     if (target) {
-      map.flyTo(target.position, target.zoom);
+      map.flyTo(target.position, target.zoom, FLY_OPTIONS);
     }
   }, [map, target]);
 
@@ -126,9 +178,11 @@ const RouteLayer = ({ route }: { route: Itineraire | null }) => {
 
   useEffect(() => {
     if (route && route.coordinates.length > 1) {
-      map.fitBounds(route.coordinates, {
+      // Vol doux pour cadrer tout l'itinéraire (au lieu d'un saut)
+      map.flyToBounds(route.coordinates, {
         paddingTopLeft: [40, 140],
         paddingBottomRight: [40, 200],
+        ...FLY_OPTIONS,
       });
     }
   }, [map, route]);
@@ -136,8 +190,23 @@ const RouteLayer = ({ route }: { route: Itineraire | null }) => {
   if (!route) return null;
   return (
     <Polyline
+      // Nouvelle route = nouveau tracé : l'animation de dessin rejoue
+      key={`${route.distance}-${route.duration}`}
       positions={route.coordinates}
+      eventHandlers={{
+        // pathLength=1 permet à la CSS .route-line de « dessiner » le trait du début à la fin
+        // (retiré une fois le dessin fini, pour ne pas fausser d'éventuels pointillés)
+        add: (e) => {
+          const el = (e.target as L.Path).getElement();
+          if (!el) return;
+          el.setAttribute("pathLength", "1");
+          el.addEventListener("animationend", () => el.removeAttribute("pathLength"), {
+            once: true,
+          });
+        },
+      }}
       pathOptions={{
+        className: "route-line",
         color: "#00b894",
         weight: 5,
         opacity: 0.9,
@@ -200,13 +269,15 @@ export const MapView = ({
             position={[Number(pharmacie.latitude), Number(pharmacie.longitude)]}
             icon={getPharmacyIcon(pharmacie, gardeIds.has(pharmacie.id))}
             eventHandlers={{
-              click: () => {
+              click: (e) => {
+                bounceMarker(e.target as L.Marker);
                 onSelectPharmacie(pharmacie);
               },
             }}
           />
         ))}
         <InvalidateMapSize />
+        <MarkerScaleByZoom />
         <FlyToTarget target={mapTarget} />
         <RouteLayer route={route} />
         <LocateControl userPosition={userPosition} />

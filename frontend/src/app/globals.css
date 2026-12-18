@@ -149,14 +149,90 @@ body {
   }
 }
 
+/* Bouclier « de garde » de la fiche : grossit un peu avec un halo turquoise, deux fois, puis reste calme */
+.shield-pulse {
+  animation: shield-pulse 0.9s var(--ease-smooth) 0.6s 2;
+}
+@keyframes shield-pulse {
+  0%,
+  100% {
+    scale: 1;
+  }
+  40% {
+    scale: 1.15;
+    filter: drop-shadow(0 0 10px rgba(0, 209, 199, 0.75)); /* secondary-600 */
+  }
+}
+
 /* Marqueurs de pharmacie : se soulèvent au survol.
    Leaflet place l'icône avec « transform », on anime donc « translate » qui s'y ajoute sans le casser. */
+/* (hors zoom seulement : pendant un zoom, Leaflet a besoin de sa propre transition sur « transform ») */
+.leaflet-container:not(.leaflet-zoom-anim) .leaflet-marker-icon.pharmacy-marker {
+  transition: translate 200ms var(--ease-spring), filter 200ms var(--ease-smooth),
+    width 300ms var(--ease-smooth), height 300ms var(--ease-smooth),
+    margin 300ms var(--ease-smooth);
+}
+
+/* Taille selon le zoom : --pharmacy-marker-scale est mise à jour par MapView (1 de près → 0,6 de loin).
+   On change la taille réelle et l'ancrage (marges) de l'icône, dans les mêmes proportions,
+   pour que la pointe reste exactement sur l'adresse. (Un « scale » CSS déplacerait aussi l'icône,
+   car il s'appliquerait au placement de Leaflet.) Les !important passent devant le style en ligne de Leaflet.
+   Valeurs de base = MapView : taille 40×46, pointe en x 20, y 42. */
 .leaflet-marker-icon.pharmacy-marker {
-  transition: translate 200ms var(--ease-spring), filter 200ms var(--ease-smooth);
+  width: calc(40px * var(--pharmacy-marker-scale, 1)) !important;
+  height: calc(46px * var(--pharmacy-marker-scale, 1)) !important;
+  margin-left: calc(-20px * var(--pharmacy-marker-scale, 1)) !important;
+  margin-top: calc(-42px * var(--pharmacy-marker-scale, 1)) !important;
 }
 .leaflet-marker-icon.pharmacy-marker:hover {
   translate: 0 -4px;
   filter: brightness(1.05);
+}
+
+/* Au chargement, les pharmacies « tombent » en place, un peu décalées les unes des autres */
+.leaflet-marker-icon.pharmacy-marker {
+  animation: marker-drop 0.5s var(--ease-spring) backwards;
+}
+.leaflet-marker-icon.pharmacy-marker:nth-child(6n + 2) { animation-delay: 0.05s; }
+.leaflet-marker-icon.pharmacy-marker:nth-child(6n + 3) { animation-delay: 0.1s; }
+.leaflet-marker-icon.pharmacy-marker:nth-child(6n + 4) { animation-delay: 0.15s; }
+.leaflet-marker-icon.pharmacy-marker:nth-child(6n + 5) { animation-delay: 0.2s; }
+.leaflet-marker-icon.pharmacy-marker:nth-child(6n) { animation-delay: 0.25s; }
+@keyframes marker-drop {
+  from {
+    translate: 0 -24px;
+    opacity: 0;
+  }
+  to {
+    translate: 0 0;
+    opacity: 1;
+  }
+}
+
+/* Marqueur cliqué : petit rebond */
+.leaflet-marker-icon.pharmacy-marker.marker-bounce {
+  animation: marker-bounce 0.6s var(--ease-smooth);
+}
+@keyframes marker-bounce {
+  0%, 100% { translate: 0 0; }
+  30% { translate: 0 -14px; }
+  55% { translate: 0 0; }
+  75% { translate: 0 -5px; }
+}
+
+/* Itinéraire : le trait se dessine du départ vers la pharmacie */
+.route-line {
+  animation: route-draw 1s var(--ease-smooth) 0.3s backwards;
+}
+@keyframes route-draw {
+  from {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
 }
 
 /* Position de l'utilisateur : un halo bleu part du point et s'élargit en s'effaçant, en boucle */
