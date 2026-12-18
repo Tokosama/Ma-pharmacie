@@ -49,7 +49,7 @@ export const RouteInfo = ({
           type="button"
           onClick={onClose}
           aria-label="Fermer l'itinéraire"
-          className="cursor-pointer text-neutral-700"
+          className="tap rounded-md text-neutral-700 hover:rotate-90 hover:text-neutral-900"
         >
           <X className="h-5 w-5" />
         </button>
@@ -85,10 +85,10 @@ export const RouteInfo = ({
             key={value}
             type="button"
             onClick={() => onChangeProfile(value)}
-            className={`flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg py-2 text-sm ${
+            className={`tap flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-sm ${
               profile === value
                 ? "bg-primary-500/60 font-medium text-primary-950"
-                : "bg-neutral-200/70 text-neutral-700"
+                : "bg-neutral-200/70 text-neutral-700 hover:bg-neutral-200"
             }`}
           >
             <Icon className="h-4 w-4" />

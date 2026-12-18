@@ -118,7 +118,7 @@ export const PharmacieCard = ({
           type="button"
           onClick={onClose}
           aria-label="Fermer"
-          className="absolute right-4 top-5 z-10 cursor-pointer text-neutral-700 tablet:right-4 tablet:top-4"
+          className="tap absolute right-4 top-5 z-10 rounded-md text-neutral-700 hover:rotate-90 hover:text-neutral-900 tablet:right-4 tablet:top-4"
         >
           <X className="h-5 w-5" />
         </button>
@@ -173,7 +173,7 @@ export const PharmacieCard = ({
                         {...(onClick
                           ? { type: "button" as const, onClick }
                           : {})}
-                        className="flex w-full items-center gap-4 text-left"
+                        className={`flex w-full items-center gap-4 rounded-md text-left ${onClick ? "tap hover:opacity-75" : ""}`}
                       >
                         <Icon
                           className="h-6  text-1 shrink-0 text-neutral-800"

@@ -80,6 +80,10 @@
 
   --breakpoint-tablet: 48rem; /* 768px */
   --breakpoint-desktop: 90rem; /* 1440px */
+
+  /* Animations : mêmes courbes partout (classes ease-smooth, ease-spring) */
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1); /* départ vif, arrivée douce */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* léger rebond à l'arrivée */
 }
 
 
@@ -93,4 +97,99 @@
 body {
   background: var(--background);
   color: var(--foreground);
+}
+
+@layer base {
+  /* Tailwind 4 ne met plus la main sur les boutons : on la remet sur tout ce qui est cliquable */
+  button:not(:disabled),
+  [role="button"],
+  a[href],
+  summary,
+  select,
+  label[for] {
+    cursor: pointer;
+  }
+
+  /* Contour visible seulement à la navigation clavier */
+  :focus-visible {
+    outline: 2px solid var(--color-secondary-600);
+    outline-offset: 2px;
+  }
+}
+
+/* Retour au clic : l'élément s'enfonce légèrement, et toutes ses transitions sont douces */
+@utility tap {
+  transition-property: color, background-color, border-color, box-shadow,
+    opacity, filter, translate, scale, rotate;
+  transition-duration: 200ms;
+  transition-timing-function: var(--ease-smooth);
+  &:active:not(:disabled) {
+    scale: 0.94;
+  }
+}
+
+/* Texte en dégradé turquoise → vert, traversé une fois par un reflet blanc (accueil) */
+@utility text-shine {
+  background-image:
+    linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.85) 50%, transparent 65%),
+    linear-gradient(to right, var(--color-secondary-500), var(--color-primary-500));
+  background-size: 250% 100%, 100% 100%;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: text-shine 1.2s var(--ease-smooth) 0.9s 1 both;
+}
+@keyframes text-shine {
+  from {
+    background-position: 100% 0, 0 0; /* reflet caché à gauche */
+  }
+  to {
+    background-position: 0% 0, 0 0; /* reflet sorti à droite */
+  }
+}
+
+/* Marqueurs de pharmacie : se soulèvent au survol.
+   Leaflet place l'icône avec « transform », on anime donc « translate » qui s'y ajoute sans le casser. */
+.leaflet-marker-icon.pharmacy-marker {
+  transition: translate 200ms var(--ease-spring), filter 200ms var(--ease-smooth);
+}
+.leaflet-marker-icon.pharmacy-marker:hover {
+  translate: 0 -4px;
+  filter: brightness(1.05);
+}
+
+/* Position de l'utilisateur : un halo bleu part du point et s'élargit en s'effaçant, en boucle */
+.user-location::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: #2563eb;
+  animation: user-pulse 2s ease-out infinite;
+}
+.user-location img {
+  position: relative; /* le point reste au-dessus du halo */
+}
+@keyframes user-pulse {
+  from {
+    transform: scale(0.4);
+    opacity: 0.5;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+/* Si l'utilisateur a demandé moins de mouvement dans son système, on coupe les animations */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

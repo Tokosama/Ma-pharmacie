@@ -17,16 +17,41 @@ import { getPharmacies } from "@/lib/api";
 import { Pharmacie } from "@/types/pharmacie";
 import { Itineraire } from "@/types/itineraire";
 import { LocateButton } from "./LocateButton";
+import { getStatutOuverture } from "@/lib/horaires";
 
 const iconUrl = typeof icon === "string" ? icon : icon.src;
 const iconRetinaUrl = typeof icon2x === "string" ? icon2x : icon2x.src;
 const shadowUrl = typeof iconShadow === "string" ? iconShadow : iconShadow.src;
-const userIcon = L.icon({
-  iconUrl: "/person-ellipse.svg",
-  iconSize: [40, 40],
-  iconAnchor: [20, 20], // le centre de l'icône = la position réelle
-  popupAnchor: [0, -20], // la bulle « Vous êtes ici » s'ouvre au-dessus
+// Position de l'utilisateur : point bleu, avec un halo qui pulse (CSS .user-location dans globals.css)
+const userIcon = L.divIcon({
+  html: '<img src="/icons/position-utilisateur.svg" width="48" height="48" alt="" />',
+  className: "user-location", // remplace le carré blanc par défaut de Leaflet
+  iconSize: [48, 48],
+  iconAnchor: [24, 24], // le centre de l'icône = la position réelle
+  popupAnchor: [0, -24], // la bulle « Vous êtes ici » s'ouvre au-dessus
 });
+// Icônes des pharmacies : boutique avec enseigne (52×60).
+// La pointe sous la boutique (x 26, y 55) tombe exactement sur l'adresse.
+const pharmacyIconOptions = {
+  iconSize: [52, 60] as [number, number],
+  iconAnchor: [26, 55] as [number, number],
+  popupAnchor: [0, -52] as [number, number],
+  className: "pharmacy-marker",
+};
+const pharmacyIcons = {
+  normal: L.icon({ iconUrl: "/icons/pharmacie.svg", ...pharmacyIconOptions }),
+  onDuty: L.icon({ iconUrl: "/icons/pharmacie-de-garde.svg", ...pharmacyIconOptions }),
+  closed: L.icon({ iconUrl: "/icons/pharmacie-fermee.svg", ...pharmacyIconOptions }),
+};
+
+// De garde en priorité ; « fermée » seulement si les horaires disent clairement fermée
+// (horaires absents = icône normale). Règle à ajuster quand l'ouverture/fermeture sera définie.
+const getPharmacyIcon = (pharmacie: Pharmacie, isOnDuty: boolean) => {
+  if (isOnDuty) return pharmacyIcons.onDuty;
+  const { ouverte } = getStatutOuverture(pharmacie.horaires);
+  return ouverte === false ? pharmacyIcons.closed : pharmacyIcons.normal;
+};
+
 delete (L.Icon.Default.prototype as any)._getIconUrl;
 L.Icon.Default.mergeOptions({
   iconUrl,
@@ -129,6 +154,7 @@ type MapViewProps = {
   mapTarget: MapTarget | null;
   userPosition: [number, number] | null;
   route: Itineraire | null;
+  gardeIds: Set<string>;
 };
 
 export const MapView = ({
@@ -136,6 +162,7 @@ export const MapView = ({
   mapTarget,
   userPosition,
   route,
+  gardeIds,
 }: MapViewProps) => {
   const mapId = useId();
   const [pharmacies, setPharmacies] = useState<Pharmacie[]>([]);
@@ -163,7 +190,7 @@ export const MapView = ({
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
         />
         {userPosition && (
-          <Marker position={userPosition}>
+          <Marker position={userPosition} icon={userIcon}>
             <Popup>Vous êtes ici</Popup>
           </Marker>
         )}
@@ -171,6 +198,7 @@ export const MapView = ({
           <Marker
             key={pharmacie.id}
             position={[Number(pharmacie.latitude), Number(pharmacie.longitude)]}
+            icon={getPharmacyIcon(pharmacie, gardeIds.has(pharmacie.id))}
             eventHandlers={{
               click: () => {
                 onSelectPharmacie(pharmacie);

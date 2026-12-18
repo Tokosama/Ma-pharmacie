@@ -1,12 +1,50 @@
 import { ChevronRight } from "lucide-react";
 import Image from "next/image";
+import { motion } from "motion/react";
 import { Button } from "./Button";
+
+const ease = [0.22, 1, 0.36, 1] as const; // ease-smooth
+
+// La carte monte depuis le bas avec un léger rebond, puis son contenu arrive en cascade.
+// Au départ (clic sur « Voir les pharmacies »), elle s'efface en rétrécissant un peu.
+const cardVariants = {
+  hidden: { opacity: 0, y: 40, scale: 0.97 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: {
+      type: "spring",
+      stiffness: 260,
+      damping: 22,
+      delayChildren: 0.15,
+      staggerChildren: 0.08,
+    },
+  },
+  exit: {
+    opacity: 0,
+    y: -8,
+    scale: 0.95,
+    transition: { duration: 0.3, ease },
+  },
+} as const;
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 12 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease } },
+} as const;
 
 export const WelcomeCard = ({  onViewPharmacies,
 }:{  onViewPharmacies: () => void;
 }) => {
   return (
-    <div className=" shadow-lg w-full relative overflow-hidden bg-primary-50/50 mx-3 p-4 tablet:px-6 tablet:pt-8 tablet:pb-6 text-primary-950 rounded-xl max-w-[525px]">
+    <motion.div
+      variants={cardVariants}
+      initial="hidden"
+      animate="visible"
+      exit="exit"
+      className=" shadow-lg w-full relative overflow-hidden bg-primary-50/50 mx-3 p-4 tablet:px-6 tablet:pt-8 tablet:pb-6 text-primary-950 rounded-xl max-w-[525px]"
+    >
       <div className="absolute inset-0 blur-[100px]">
         <svg
           className="w-full h-full"
@@ -39,29 +77,33 @@ export const WelcomeCard = ({  onViewPharmacies,
       </div>
 
       <div className="relative z-10">
-        <div className="flex justify-around">
+        <motion.div variants={itemVariants} className="flex justify-around">
           <Image
             src="/welcomeLogo.png"
             alt="Ma Pharmacie"
             width={216}
             height={43}
           />
-        </div>
+        </motion.div>
         <div className="text-center my-4 tablet:my-10 tablet:text-xl">
-          <div>Trouvez en quelques secondes les</div>
-          <div className="my-1.5">
-            <span className="uppercase font-semibold bg-linear-to-r from-secondary-500 to-primary-500 bg-clip-text text-transparent drop-shadow-md">
+          <motion.div variants={itemVariants}>Trouvez en quelques secondes les</motion.div>
+          <motion.div variants={itemVariants} className="my-1.5">
+            {/* text-shine : même dégradé qu'avant, avec un reflet qui traverse le texte une fois */}
+            <span className="text-shine uppercase font-semibold drop-shadow-md">
               pharmacies ouvertes
             </span>{" "}
             et de{" "}
-            <span className="uppercase font-semibold bg-linear-to-r from-secondary-500 to-primary-500 bg-clip-text text-transparent drop-shadow-md">
+            <span
+              className="text-shine uppercase font-semibold drop-shadow-md"
+              style={{ animationDelay: "1.05s" }}
+            >
               garde
             </span>
             <br />
-          </div>
-          <div>autour de vous</div>
+          </motion.div>
+          <motion.div variants={itemVariants}>autour de vous</motion.div>
         </div>
-        <div>
+        <motion.div variants={itemVariants}>
           <Button
           variant="gradient"
           icon={<ChevronRight className="w-4 h-4" />}
@@ -69,8 +111,8 @@ export const WelcomeCard = ({  onViewPharmacies,
         >
           Voir les Pharmacies
         </Button>
-        </div>
+        </motion.div>
       </div>
-    </div>
+    </motion.div>
   );
 };

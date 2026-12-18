@@ -2,6 +2,7 @@
 import { Header } from "@/components/Header";
 import { WelcomeCard } from "@/components/WelcomeCard";
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import dynamic from "next/dynamic";
 import { LocateButton } from "@/components/LocateButton";
 import { Ville } from "@/types/ville";
@@ -152,6 +153,7 @@ export default function Home() {
         mapTarget={mapTarget}
         userPosition={userPosition}
         route={route}
+        gardeIds={gardeIds}
       />
       <div
         className={`relative ${currentView !== "welcome" && !selectedPharmacie ? "z-30" : ""}`}
@@ -170,23 +172,45 @@ export default function Home() {
         />
       </div>
 
-      {currentView === "welcome" && (
-        <>
-          <div className="absolute inset-0 z-10 bg-black/25 backdrop-blur-[2px]" />
-          <div className="absolute inset-0 z-20 flex  items-center justify-center">
+      {/* Accueil : le voile sombre arrive et repart en fondu ; la carte gère sa propre animation */}
+      <AnimatePresence>
+        {currentView === "welcome" && (
+          <motion.div
+            key="welcome-backdrop"
+            className="absolute inset-0 z-10 bg-black/25 backdrop-blur-[2px]"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: { duration: 0.4 } }}
+            exit={{ opacity: 0, transition: { duration: 0.3 } }}
+          />
+        )}
+        {currentView === "welcome" && (
+          <motion.div
+            key="welcome-card"
+            className="absolute inset-0 z-20 flex  items-center justify-center"
+          >
             <WelcomeCard onViewPharmacies={onViewPharmacies} />
-          </div>
-        </>
-      )}
-      {currentView === "grid" && (
-        <>
-          <div className="absolute inset-0 z-10  backdrop-blur-[2px]" />
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {/* Grille des villes : le flou arrive et repart en fondu ; la grille gère sa propre animation */}
+      <AnimatePresence>
+        {currentView === "grid" && (
+          <motion.div
+            key="grid-backdrop"
+            className="absolute inset-0 z-10  backdrop-blur-[2px]"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: { duration: 0.3 } }}
+            exit={{ opacity: 0, transition: { duration: 0.25 } }}
+          />
+        )}
+        {currentView === "grid" && (
           <CityGrid
+            key="city-grid"
             villes={villes}
             onSelectCity={handleSelectCity}
           />
-        </>
-      )}
+        )}
+      </AnimatePresence>
       {selectedPharmacie && (
         <PharmacieCard
           pharmacie={selectedPharmacie}

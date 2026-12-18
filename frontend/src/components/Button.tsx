@@ -35,11 +35,16 @@ export const Button = ({
 }: ButtonProps) => {
   return (
     <button
-      className={`flex items-center justify-center gap-2.5 w-full py-2.5 rounded-lg text-center transition-colors ${variantStyles[variant]} ${className}`}
+      className={`group tap flex items-center justify-center gap-2.5 w-full py-2.5 rounded-lg text-center hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0 disabled:opacity-60 ${variantStyles[variant]} ${className}`}
       {...props}
     >
       {children}
-      {icon}
+      {icon && (
+        // L'icône glisse un peu vers la droite au survol, pour inviter au clic
+        <span className="flex transition-transform duration-300 ease-smooth group-hover:translate-x-1">
+          {icon}
+        </span>
+      )}
     </button>
   );
 };
