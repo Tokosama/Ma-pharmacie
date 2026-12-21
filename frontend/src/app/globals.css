@@ -70,12 +70,9 @@
   --shadow-lg: 0 10px 20px rgba(0, 0, 0, 0.15), 0 3px 6px rgba(0, 0, 0, 0.1);
   --shadow-xl: 0 15px 25px rgba(0, 0, 0, 0.15), 0 5px 10px rgba(0, 0, 0, 0.05);
   --shadow-2xl: 0 20px 40px rgba(0, 0, 0, 0.2);
---shadow-header:
-  0 1px 11px RGB(116, 177, 146),
-  0 2px 12px RGB(161, 224, 221);
---shadow-header-mobile:
-  0 1px 6px RGB(116, 177, 146),
-  0 2px 12px RGB(161, 224, 221);
+  --shadow-header: 0 1px 11px RGB(116, 177, 146), 0 2px 12px RGB(161, 224, 221);
+  --shadow-header-mobile:
+    0 1px 6px RGB(116, 177, 146), 0 2px 12px RGB(161, 224, 221);
   /*breakpoint*/
 
   --breakpoint-tablet: 48rem; /* 768px */
@@ -83,9 +80,13 @@
 
   /* Animations : mêmes courbes partout (classes ease-smooth, ease-spring) */
   --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1); /* départ vif, arrivée douce */
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* léger rebond à l'arrivée */
+  --ease-spring: cubic-bezier(
+    0.34,
+    1.56,
+    0.64,
+    1
+  ); /* léger rebond à l'arrivée */
 }
-
 
 @media (prefers-color-scheme: light) {
   :root {
@@ -119,8 +120,9 @@ body {
 
 /* Retour au clic : l'élément s'enfonce légèrement, et toutes ses transitions sont douces */
 @utility tap {
-  transition-property: color, background-color, border-color, box-shadow,
-    opacity, filter, translate, scale, rotate;
+  transition-property:
+    color, background-color, border-color, box-shadow, opacity, filter,
+    translate, scale, rotate;
   transition-duration: 200ms;
   transition-timing-function: var(--ease-smooth);
   &:active:not(:disabled) {
@@ -131,9 +133,20 @@ body {
 /* Texte en dégradé turquoise → vert, traversé une fois par un reflet blanc (accueil) */
 @utility text-shine {
   background-image:
-    linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.85) 50%, transparent 65%),
-    linear-gradient(to right, var(--color-secondary-500), var(--color-primary-500));
-  background-size: 250% 100%, 100% 100%;
+    linear-gradient(
+      110deg,
+      transparent 35%,
+      rgba(255, 255, 255, 0.85) 50%,
+      transparent 65%
+    ),
+    linear-gradient(
+      to right,
+      var(--color-secondary-500),
+      var(--color-primary-500)
+    );
+  background-size:
+    250% 100%,
+    100% 100%;
   background-repeat: no-repeat;
   -webkit-background-clip: text;
   background-clip: text;
@@ -142,10 +155,14 @@ body {
 }
 @keyframes text-shine {
   from {
-    background-position: 100% 0, 0 0; /* reflet caché à gauche */
+    background-position:
+      100% 0,
+      0 0; /* reflet caché à gauche */
   }
   to {
-    background-position: 0% 0, 0 0; /* reflet sorti à droite */
+    background-position:
+      0% 0,
+      0 0; /* reflet sorti à droite */
   }
 }
 
@@ -167,9 +184,13 @@ body {
 /* Marqueurs de pharmacie : se soulèvent au survol.
    Leaflet place l'icône avec « transform », on anime donc « translate » qui s'y ajoute sans le casser. */
 /* (hors zoom seulement : pendant un zoom, Leaflet a besoin de sa propre transition sur « transform ») */
-.leaflet-container:not(.leaflet-zoom-anim) .leaflet-marker-icon.pharmacy-marker {
-  transition: translate 200ms var(--ease-spring), filter 200ms var(--ease-smooth),
-    width 300ms var(--ease-smooth), height 300ms var(--ease-smooth),
+.leaflet-container:not(.leaflet-zoom-anim)
+  .leaflet-marker-icon.pharmacy-marker {
+  transition:
+    translate 200ms var(--ease-spring),
+    filter 200ms var(--ease-smooth),
+    width 300ms var(--ease-smooth),
+    height 300ms var(--ease-smooth),
     margin 300ms var(--ease-smooth);
 }
 
@@ -193,11 +214,21 @@ body {
 .leaflet-marker-icon.pharmacy-marker {
   animation: marker-drop 0.5s var(--ease-spring) backwards;
 }
-.leaflet-marker-icon.pharmacy-marker:nth-child(6n + 2) { animation-delay: 0.05s; }
-.leaflet-marker-icon.pharmacy-marker:nth-child(6n + 3) { animation-delay: 0.1s; }
-.leaflet-marker-icon.pharmacy-marker:nth-child(6n + 4) { animation-delay: 0.15s; }
-.leaflet-marker-icon.pharmacy-marker:nth-child(6n + 5) { animation-delay: 0.2s; }
-.leaflet-marker-icon.pharmacy-marker:nth-child(6n) { animation-delay: 0.25s; }
+.leaflet-marker-icon.pharmacy-marker:nth-child(6n + 2) {
+  animation-delay: 0.05s;
+}
+.leaflet-marker-icon.pharmacy-marker:nth-child(6n + 3) {
+  animation-delay: 0.1s;
+}
+.leaflet-marker-icon.pharmacy-marker:nth-child(6n + 4) {
+  animation-delay: 0.15s;
+}
+.leaflet-marker-icon.pharmacy-marker:nth-child(6n + 5) {
+  animation-delay: 0.2s;
+}
+.leaflet-marker-icon.pharmacy-marker:nth-child(6n) {
+  animation-delay: 0.25s;
+}
 @keyframes marker-drop {
   from {
     translate: 0 -24px;
@@ -214,10 +245,19 @@ body {
   animation: marker-bounce 0.6s var(--ease-smooth);
 }
 @keyframes marker-bounce {
-  0%, 100% { translate: 0 0; }
-  30% { translate: 0 -14px; }
-  55% { translate: 0 0; }
-  75% { translate: 0 -5px; }
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  30% {
+    translate: 0 -14px;
+  }
+  55% {
+    translate: 0 0;
+  }
+  75% {
+    translate: 0 -5px;
+  }
 }
 
 /* Itinéraire : le trait se dessine du départ vers la pharmacie */
@@ -267,5 +307,35 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+.pharmacy-marker {
+  background: none;
+  border: 0;
+}
+
+.pharmacy-pin {
+  display: block;
+  /* = iconAnchor : l'image grandit et rétrécit autour de sa pointe */
+  transform-origin: 20px 42px;
+  transform: scale(var(--pharmacy-marker-scale, 1));
+  transition: transform 0.2s ease;
+}
+
+.marker-bounce .pharmacy-pin {
+  animation: pharmacy-bounce 0.45s ease;
+}
+
+@keyframes pharmacy-bounce {
+  0%,
+  100% {
+    transform: translateY(0) scale(var(--pharmacy-marker-scale, 1));
+  }
+  40% {
+    transform: translateY(-10px) scale(var(--pharmacy-marker-scale, 1));
+  }
+  70% {
+    transform: translateY(0) scale(var(--pharmacy-marker-scale, 1));
   }
 }

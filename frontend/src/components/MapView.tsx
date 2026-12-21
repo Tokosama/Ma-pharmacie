@@ -12,7 +12,7 @@ import {
   useMap,
 } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { getPharmacies } from "@/lib/api";
 import { Pharmacie } from "@/types/pharmacie";
 import { Itineraire } from "@/types/itineraire";
@@ -56,7 +56,10 @@ const MarkerScaleByZoom = () => {
     const update = () =>
       map
         .getContainer()
-        .style.setProperty("--pharmacy-marker-scale", String(getMarkerScale(map.getZoom())));
+        .style.setProperty(
+          "--pharmacy-marker-scale",
+          String(getMarkerScale(map.getZoom())),
+        );
     update();
     map.on("zoomend", update);
     return () => {
@@ -68,8 +71,14 @@ const MarkerScaleByZoom = () => {
 };
 const pharmacyIcons = {
   normal: L.icon({ iconUrl: "/icons/pharmacie.svg", ...pharmacyIconOptions }),
-  onDuty: L.icon({ iconUrl: "/icons/pharmacie-de-garde.svg", ...pharmacyIconOptions }),
-  closed: L.icon({ iconUrl: "/icons/pharmacie-fermee.svg", ...pharmacyIconOptions }),
+  onDuty: L.icon({
+    iconUrl: "/icons/pharmacie-de-garde.svg",
+    ...pharmacyIconOptions,
+  }),
+  closed: L.icon({
+    iconUrl: "/icons/pharmacie-fermee.svg",
+    ...pharmacyIconOptions,
+  }),
 };
 
 // De garde en priorité ; « fermée » seulement si les horaires disent clairement fermée
@@ -97,9 +106,13 @@ const bounceMarker = (marker: L.Marker) => {
   el.classList.remove("marker-bounce");
   void el.offsetWidth; // relance l'animation si on reclique pendant le rebond
   el.classList.add("marker-bounce");
-  el.addEventListener("animationend", () => el.classList.remove("marker-bounce"), {
-    once: true,
-  });
+  el.addEventListener(
+    "animationend",
+    () => el.classList.remove("marker-bounce"),
+    {
+      once: true,
+    },
+  );
 };
 
 export type MapTarget = {
@@ -158,7 +171,43 @@ const LocateControl = ({
     );
   };
 
-  return <LocateButton onLocate={handleLocate} isLocating={isLocating} />;
+  return (
+    <LocateButton
+      onLocate={handleLocate}
+      isLocating={isLocating}
+    />
+  );
+};
+
+const CenterOnUser = ({
+  userPosition,
+}: {
+  userPosition: [number, number] | null;
+}) => {
+  const map = useMap();
+  // Vrai dès que la carte a été centrée, ou dès que l'utilisateur l'a déplacée lui-même
+  const done = useRef(false);
+
+  useEffect(() => {
+    const stop = () => {
+      done.current = true;
+    };
+    map.once("dragstart", stop);
+    map.once("zoomstart", stop);
+    return () => {
+      map.off("dragstart", stop);
+      map.off("zoomstart", stop);
+    };
+  }, [map]);
+
+  useEffect(() => {
+    if (userPosition && !done.current) {
+      done.current = true;
+      map.setView(userPosition, 16);
+    }
+  }, [map, userPosition]);
+
+  return null;
 };
 
 const FlyToTarget = ({ target }: { target: MapTarget | null }) => {
@@ -200,9 +249,13 @@ const RouteLayer = ({ route }: { route: Itineraire | null }) => {
           const el = (e.target as L.Path).getElement();
           if (!el) return;
           el.setAttribute("pathLength", "1");
-          el.addEventListener("animationend", () => el.removeAttribute("pathLength"), {
-            once: true,
-          });
+          el.addEventListener(
+            "animationend",
+            () => el.removeAttribute("pathLength"),
+            {
+              once: true,
+            },
+          );
         },
       }}
       pathOptions={{
@@ -259,7 +312,10 @@ export const MapView = ({
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
         />
         {userPosition && (
-          <Marker position={userPosition} icon={userIcon}>
+          <Marker
+            position={userPosition}
+            icon={userIcon}
+          >
             <Popup>Vous êtes ici</Popup>
           </Marker>
         )}
@@ -278,6 +334,8 @@ export const MapView = ({
         ))}
         <InvalidateMapSize />
         <MarkerScaleByZoom />
+        <CenterOnUser userPosition={userPosition} />
+
         <FlyToTarget target={mapTarget} />
         <RouteLayer route={route} />
         <LocateControl userPosition={userPosition} />
