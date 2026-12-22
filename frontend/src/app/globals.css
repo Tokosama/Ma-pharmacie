@@ -309,33 +309,3 @@ body {
     scroll-behavior: auto !important;
   }
 }
-
-.pharmacy-marker {
-  background: none;
-  border: 0;
-}
-
-.pharmacy-pin {
-  display: block;
-  /* = iconAnchor : l'image grandit et rétrécit autour de sa pointe */
-  transform-origin: 20px 42px;
-  transform: scale(var(--pharmacy-marker-scale, 1));
-  transition: transform 0.2s ease;
-}
-
-.marker-bounce .pharmacy-pin {
-  animation: pharmacy-bounce 0.45s ease;
-}
-
-@keyframes pharmacy-bounce {
-  0%,
-  100% {
-    transform: translateY(0) scale(var(--pharmacy-marker-scale, 1));
-  }
-  40% {
-    transform: translateY(-10px) scale(var(--pharmacy-marker-scale, 1));
-  }
-  70% {
-    transform: translateY(0) scale(var(--pharmacy-marker-scale, 1));
-  }
-}

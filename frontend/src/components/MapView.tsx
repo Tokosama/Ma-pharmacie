@@ -15,7 +15,7 @@ import "leaflet/dist/leaflet.css";
 import { useEffect, useId, useRef, useState } from "react";
 import { getPharmacies } from "@/lib/api";
 import { Pharmacie } from "@/types/pharmacie";
-import { Itineraire } from "@/types/itineraire";
+import { Itineraire, Profile } from "@/types/itineraire";
 import { LocateButton } from "./LocateButton";
 import { getStatutOuverture } from "@/lib/horaires";
 
@@ -203,7 +203,7 @@ const CenterOnUser = ({
   useEffect(() => {
     if (userPosition && !done.current) {
       done.current = true;
-      map.setView(userPosition, 16);
+      map.flyTo(userPosition, 16, FLY_OPTIONS);
     }
   }, [map, userPosition]);
 
@@ -222,7 +222,13 @@ const FlyToTarget = ({ target }: { target: MapTarget | null }) => {
   return null;
 };
 
-const RouteLayer = ({ route }: { route: Itineraire | null }) => {
+const RouteLayer = ({
+  route,
+  profile,
+}: {
+  route: Itineraire | null;
+  profile: Profile;
+}) => {
   const map = useMap();
 
   useEffect(() => {
@@ -265,7 +271,8 @@ const RouteLayer = ({ route }: { route: Itineraire | null }) => {
         opacity: 0.9,
         lineCap: "round",
         lineJoin: "bevel",
-        dashArray: "foot-walkin" === "foot-walking" ? "1 10" : undefined,
+        // À pied : trajet en pointillés
+        dashArray: profile === "foot-walking" ? "1 10" : undefined,
       }}
     />
   );
@@ -276,6 +283,7 @@ type MapViewProps = {
   mapTarget: MapTarget | null;
   userPosition: [number, number] | null;
   route: Itineraire | null;
+  routeProfile: Profile;
   gardeIds: Set<string>;
 };
 
@@ -284,6 +292,7 @@ export const MapView = ({
   mapTarget,
   userPosition,
   route,
+  routeProfile,
   gardeIds,
 }: MapViewProps) => {
   const mapId = useId();
@@ -337,7 +346,7 @@ export const MapView = ({
         <CenterOnUser userPosition={userPosition} />
 
         <FlyToTarget target={mapTarget} />
-        <RouteLayer route={route} />
+        <RouteLayer route={route} profile={routeProfile} />
         <LocateControl userPosition={userPosition} />
       </MapContainer>
     </div>

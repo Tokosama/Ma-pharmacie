@@ -23,7 +23,7 @@ export interface Pharmacie {
   telephone: string | null;
   whatsapp: string | null;
   email: string | null;
-  horaires: Record<string, unknown> | null;
+  horaires: Horaires | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;

@@ -4,7 +4,6 @@ import { WelcomeCard } from "@/components/WelcomeCard";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import dynamic from "next/dynamic";
-import { LocateButton } from "@/components/LocateButton";
 import { Ville } from "@/types/ville";
 import {
   getPharmaciesDeGarde,
@@ -31,7 +30,8 @@ const MapView = dynamic(
 );
 
 export function HomeClient({ initialView }: { initialView: View }) {
-const [currentView, setCurrentView] = useState<View>(initialView);  const onCityClick = () => {
+  const [currentView, setCurrentView] = useState<View>(initialView);
+  const onCityClick = () => {
     if (currentView != "grid") {
       setCurrentView("grid");
     } else {
@@ -157,6 +157,7 @@ const [currentView, setCurrentView] = useState<View>(initialView);  const onCity
         mapTarget={mapTarget}
         userPosition={userPosition}
         route={route}
+        routeProfile={routeProfile}
         gardeIds={gardeIds}
       />
       <div
