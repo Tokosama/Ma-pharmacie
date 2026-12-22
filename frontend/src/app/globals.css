@@ -182,28 +182,33 @@ body {
 }
 
 /* Marqueurs de pharmacie : se soulèvent au survol.
-   Leaflet place l'icône avec « transform », on anime donc « translate » qui s'y ajoute sans le casser. */
-/* (hors zoom seulement : pendant un zoom, Leaflet a besoin de sa propre transition sur « transform ») */
-.leaflet-container:not(.leaflet-zoom-anim)
-  .leaflet-marker-icon.pharmacy-marker {
+   Leaflet place le conteneur avec « transform », on anime donc « translate » qui s'y ajoute sans le casser. */
+/* Hors zoom seulement : pendant un zoom, Leaflet anime lui-même le déplacement des icônes (transition
+   sur « transform »), et cette règle l'écraserait : l'icône sauterait d'un coup à sa place finale,
+   avant la carte. Leaflet signale le zoom en cours sur .leaflet-map-pane (pas sur .leaflet-container). */
+.leaflet-map-pane:not(.leaflet-zoom-anim) .leaflet-marker-icon.pharmacy-marker {
   transition:
     translate 200ms var(--ease-spring),
-    filter 200ms var(--ease-smooth),
-    width 300ms var(--ease-smooth),
-    height 300ms var(--ease-smooth),
-    margin 300ms var(--ease-smooth);
+    filter 200ms var(--ease-smooth);
+}
+
+/* Le conteneur garde sa taille fixe (40×46), seule l'image est réduite :
+   les clics passent par l'image, pas par la zone vide autour quand elle est petite. */
+.leaflet-container .leaflet-marker-icon.pharmacy-marker {
+  pointer-events: none;
 }
 
 /* Taille selon le zoom : --pharmacy-marker-scale est mise à jour par MapView (1 de près → 0,6 de loin).
-   On change la taille réelle et l'ancrage (marges) de l'icône, dans les mêmes proportions,
-   pour que la pointe reste exactement sur l'adresse. (Un « scale » CSS déplacerait aussi l'icône,
-   car il s'appliquerait au placement de Leaflet.) Les !important passent devant le style en ligne de Leaflet.
-   Valeurs de base = MapView : taille 40×46, pointe en x 20, y 42. */
-.leaflet-marker-icon.pharmacy-marker {
-  width: calc(40px * var(--pharmacy-marker-scale, 1)) !important;
-  height: calc(46px * var(--pharmacy-marker-scale, 1)) !important;
-  margin-left: calc(-20px * var(--pharmacy-marker-scale, 1)) !important;
-  margin-top: calc(-42px * var(--pharmacy-marker-scale, 1)) !important;
+   Réduction autour de la pointe (x 20, y 42 = iconAnchor) : elle reste exactement sur l'adresse.
+   Même durée et même courbe que le zoom de Leaflet, pour que carte et icônes bougent ensemble. */
+.pharmacy-pin {
+  display: block;
+  pointer-events: auto;
+  transform-origin: 20px 42px;
+  transform: scale(var(--pharmacy-marker-scale, 1));
+  transition: transform 250ms cubic-bezier(0, 0, 0.25, 1);
+  will-change: transform;
+  user-select: none;
 }
 .leaflet-marker-icon.pharmacy-marker:hover {
   translate: 0 -4px;

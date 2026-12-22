@@ -32,53 +32,52 @@ const userIcon = L.divIcon({
 });
 // Icônes des pharmacies : boutique avec enseigne, dessinée en 52×60 et affichée en 40×46.
 // La pointe sous la boutique (x 20, y 42 à cette taille) tombe exactement sur l'adresse.
-const pharmacyIconOptions = {
-  iconSize: [40, 46] as [number, number],
-  iconAnchor: [20, 42] as [number, number],
-  popupAnchor: [0, -40] as [number, number],
-  className: "pharmacy-marker",
-};
+// L'image est dans un conteneur : Leaflet déplace le conteneur, la CSS (.pharmacy-pin) réduit
+// l'image autour de sa pointe avec un « transform: scale », fluide et sans recalcul de mise en page.
+const createPharmacyIcon = (src: string) =>
+  L.divIcon({
+    html: `<img class="pharmacy-pin" src="${src}" width="40" height="46" alt="" draggable="false" />`,
+    iconSize: [40, 46],
+    iconAnchor: [20, 42],
+    popupAnchor: [0, -40],
+    className: "pharmacy-marker",
+  });
 
-// Échelle des icônes selon le zoom : pleine taille de près, plus petites quand on dézoome
-const getMarkerScale = (zoom: number) => {
-  if (zoom >= 16) return 1;
-  if (zoom >= 15) return 0.9;
-  if (zoom >= 14) return 0.8;
-  if (zoom >= 13) return 0.7;
-  return 0.6;
-};
+// Échelle des icônes selon le zoom, continue : 1 au zoom 16 et plus, 0,6 au zoom 12 et moins
+const getMarkerScale = (zoom: number) =>
+  Math.min(1, Math.max(0.6, 0.6 + (zoom - 12) * 0.1));
 
-// Met à jour la variable CSS --pharmacy-marker-scale à chaque fin de zoom (lue par globals.css)
+// Met à jour la variable CSS --pharmacy-marker-scale (lue par globals.css) :
+// - « zoomanim » : dès le début d'un zoom animé, avec le zoom visé, pour que les icônes
+//   changent de taille en même temps que la carte (et pas après) ;
+// - « zoom » : à chaque étape d'un vol (flyTo) ou d'un pincement, avec le zoom du moment.
 const MarkerScaleByZoom = () => {
   const map = useMap();
 
   useEffect(() => {
-    const update = () =>
-      map
-        .getContainer()
-        .style.setProperty(
-          "--pharmacy-marker-scale",
-          String(getMarkerScale(map.getZoom())),
-        );
-    update();
-    map.on("zoomend", update);
+    const container = map.getContainer();
+    const setScale = (zoom: number) =>
+      container.style.setProperty(
+        "--pharmacy-marker-scale",
+        getMarkerScale(zoom).toFixed(3),
+      );
+    const onZoomAnim = (e: L.ZoomAnimEvent) => setScale(e.zoom);
+    const onZoom = () => setScale(map.getZoom());
+    onZoom();
+    map.on("zoomanim", onZoomAnim);
+    map.on("zoom zoomend", onZoom);
     return () => {
-      map.off("zoomend", update);
+      map.off("zoomanim", onZoomAnim);
+      map.off("zoom zoomend", onZoom);
     };
   }, [map]);
 
   return null;
 };
 const pharmacyIcons = {
-  normal: L.icon({ iconUrl: "/icons/pharmacie.svg", ...pharmacyIconOptions }),
-  onDuty: L.icon({
-    iconUrl: "/icons/pharmacie-de-garde.svg",
-    ...pharmacyIconOptions,
-  }),
-  closed: L.icon({
-    iconUrl: "/icons/pharmacie-fermee.svg",
-    ...pharmacyIconOptions,
-  }),
+  normal: createPharmacyIcon("/icons/pharmacie.svg"),
+  onDuty: createPharmacyIcon("/icons/pharmacie-de-garde.svg"),
+  closed: createPharmacyIcon("/icons/pharmacie-fermee.svg"),
 };
 
 // De garde en priorité ; « fermée » seulement si les horaires disent clairement fermée
