@@ -43,9 +43,10 @@ const createPharmacyIcon = (src: string) =>
     className: "pharmacy-marker",
   });
 
-// Échelle des icônes selon le zoom, continue : 1 au zoom 16 et plus, 0,6 au zoom 12 et moins
+// Échelle des icônes selon le zoom, continue : 0,8 (32×37 px) au zoom 16 et plus,
+// 0,6 (24×28 px) au zoom 12 et moins
 const getMarkerScale = (zoom: number) =>
-  Math.min(1, Math.max(0.6, 0.6 + (zoom - 12) * 0.1));
+  Math.min(0.8, Math.max(0.6, 0.6 + (zoom - 12) * 0.05));
 
 // Met à jour la variable CSS --pharmacy-marker-scale (lue par globals.css) :
 // - « zoomanim » : dès le début d'un zoom animé, avec le zoom visé, pour que les icônes
