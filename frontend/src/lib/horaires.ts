@@ -1,8 +1,10 @@
-import { Creneau, Horaires, JourSemaine } from "@/types/pharmacie";
+import { Creneau, Horaires, JOURS, JourSemaine } from "@/types/pharmacie";
 
-export type StatutOuverture = {
-  ouverte: boolean | null; // null = horaires non renseignés
-  creneau: Creneau | null; // créneau du jour, null si fermé ce jour-là
+const SEMAINE: Creneau = { ouverture: "07:00", fermeture: "22:00" };
+
+export const HORAIRES_PAR_DEFAUT: Horaires = {
+  lundi: SEMAINE, mardi: SEMAINE, mercredi: SEMAINE, jeudi: SEMAINE,
+  vendredi: SEMAINE, samedi: SEMAINE, dimanche: null,
 };
 
 const toMinutes = (hhmm: string) => {
@@ -28,16 +30,30 @@ const maintenantAuBenin = (date: Date) => {
 
 export const getStatutOuverture = (
   horaires: Horaires | null,
+  deGarde = false,
   date: Date = new Date(),
-): StatutOuverture => {
-  if (!horaires) return { ouverte: null, creneau: null };
-
+) => {
+  const parDefaut = !horaires;
+  const semaine = horaires ?? HORAIRES_PAR_DEFAUT;
   const { jour, minutes } = maintenantAuBenin(date);
-  const creneau = horaires[jour] ?? null;
-  if (!creneau) return { ouverte: false, creneau: null };
+  const creneau = semaine[jour] ?? null;
+  const veille = semaine[JOURS[(JOURS.indexOf(jour) + 6) % 7]!] ?? null;
 
-  const ouverte =
+  // Un créneau « passe minuit » si la fermeture est avant (ou égale à) l'ouverture
+  const passeMinuit = (c: Creneau) =>
+    toMinutes(c.fermeture) <= toMinutes(c.ouverture);
+
+  const ouvertAujourdhui =
+    !!creneau &&
     minutes >= toMinutes(creneau.ouverture) &&
-    minutes < toMinutes(creneau.fermeture);
-  return { ouverte, creneau };
+    (passeMinuit(creneau) || minutes < toMinutes(creneau.fermeture));
+  const encoreOuvertDepuisHier =
+    !!veille && passeMinuit(veille) && minutes < toMinutes(veille.fermeture);
+
+  return {
+    ouverte: deGarde || ouvertAujourdhui || encoreOuvertDepuisHier,
+    creneau,
+    semaine,
+    parDefaut,
+  };
 };

@@ -148,6 +148,8 @@ export function HomeClient({ initialView }: { initialView: View }) {
     setRoute(null);
     setRouteStatus("idle");
   };
+  // Ne touche à rien si on n'est pas sur la grille
+  const closeGrid = () => setCurrentView((v) => (v === "grid" ? "map" : v));
 
   return (
     <main className="relative h-dvh w-full overflow-hidden">
@@ -159,6 +161,7 @@ export function HomeClient({ initialView }: { initialView: View }) {
         route={route}
         routeProfile={routeProfile}
         gardeIds={gardeIds}
+        destinationId={routeDestination?.id ?? null}
       />
       <div
         className={`relative ${currentView !== "welcome" && !selectedPharmacie ? "z-30" : ""}`}
@@ -174,6 +177,7 @@ export function HomeClient({ initialView }: { initialView: View }) {
             setSearchResults(null);
             setSearchError(false);
           }}
+          onSearchStart={closeGrid}
         />
       </div>
 
@@ -210,6 +214,7 @@ export function HomeClient({ initialView }: { initialView: View }) {
         )}
         {currentView === "grid" && (
           <CityGrid
+            onClose={closeGrid}
             key="city-grid"
             villes={villes}
             onSelectCity={handleSelectCity}

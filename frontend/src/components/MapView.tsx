@@ -9,6 +9,7 @@ import {
   Polyline,
   Popup,
   TileLayer,
+  Tooltip,
   useMap,
 } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
@@ -18,6 +19,9 @@ import { Pharmacie } from "@/types/pharmacie";
 import { Itineraire, Profile } from "@/types/itineraire";
 import { LocateButton } from "./LocateButton";
 import { getStatutOuverture } from "@/lib/horaires";
+import { useNow } from "@/hooks/useNow";
+
+type MarkerType = "normal" | "duty" | "closed";
 
 const iconUrl = typeof icon === "string" ? icon : icon.src;
 const iconRetinaUrl = typeof icon2x === "string" ? icon2x : icon2x.src;
@@ -34,20 +38,24 @@ const userIcon = L.divIcon({
 // La pointe sous la boutique (x 20, y 42 à cette taille) tombe exactement sur l'adresse.
 // L'image est dans un conteneur : Leaflet déplace le conteneur, la CSS (.pharmacy-pin) réduit
 // l'image autour de sa pointe avec un « transform: scale », fluide et sans recalcul de mise en page.
-const createPharmacyIcon = (src: string) =>
+const createPharmacyIcon = (src: string, type: MarkerType, isPinned = false) =>
   L.divIcon({
     html: `<img class="pharmacy-pin" src="${src}" width="40" height="46" alt="" draggable="false" />`,
     iconSize: [40, 46],
-    iconAnchor: [20, 42],
+    iconAnchor: [20, 46],
     popupAnchor: [0, -40],
-    className: "pharmacy-marker",
+    className: `pharmacy-marker pharmacy-marker--${type}${
+      isPinned ? " pharmacy-marker--pinned" : ""
+    }`,
   });
+// Zoom minimal auquel chaque type reste visible
+const MIN_VISIBLE_ZOOM = { closed: 14, normal: 13, duty: 11 };
+const MIN_SCALE = 0.3; // 12 px de large : presque un point
+const MAX_SCALE = 0.75; // 30 px de large
 
-// Échelle des icônes selon le zoom, continue : 0,8 (32×37 px) au zoom 16 et plus,
-// 0,6 (24×28 px) au zoom 12 et moins
+// 0,3 au zoom 11 et moins, puis +0,075 par niveau jusqu'à 0,75 au zoom 17
 const getMarkerScale = (zoom: number) =>
-  Math.min(0.8, Math.max(0.6, 0.6 + (zoom - 12) * 0.05));
-
+  Math.min(MAX_SCALE, Math.max(MIN_SCALE, MIN_SCALE + (zoom - 11) * 0.075));
 // Met à jour la variable CSS --pharmacy-marker-scale (lue par globals.css) :
 // - « zoomanim » : dès le début d'un zoom animé, avec le zoom visé, pour que les icônes
 //   changent de taille en même temps que la carte (et pas après) ;
@@ -57,11 +65,16 @@ const MarkerScaleByZoom = () => {
 
   useEffect(() => {
     const container = map.getContainer();
-    const setScale = (zoom: number) =>
+    const setScale = (zoom: number) => {
       container.style.setProperty(
         "--pharmacy-marker-scale",
         getMarkerScale(zoom).toFixed(3),
       );
+      Object.entries(MIN_VISIBLE_ZOOM).forEach(([type, minZoom]) => {
+        container.classList.toggle(`hide-${type}`, zoom < minZoom);
+      });
+      
+    };
     const onZoomAnim = (e: L.ZoomAnimEvent) => setScale(e.zoom);
     const onZoom = () => setScale(map.getZoom());
     onZoom();
@@ -75,19 +88,29 @@ const MarkerScaleByZoom = () => {
 
   return null;
 };
-const pharmacyIcons = {
-  normal: createPharmacyIcon("/icons/pharmacie.svg"),
-  onDuty: createPharmacyIcon("/icons/pharmacie-de-garde.svg"),
-  closed: createPharmacyIcon("/icons/pharmacie-fermee.svg"),
-};
+const createIconSet = (isPinned: boolean) => ({
+  normal: createPharmacyIcon("/icons/pharmacie.svg", "normal", isPinned),
+  duty: createPharmacyIcon("/icons/pharmacie-de-garde.svg", "duty", isPinned),
+  closed: createPharmacyIcon("/icons/pharmacie-fermee.svg", "closed", isPinned),
+});
+const pharmacyIcons = createIconSet(false);
+const pinnedIcons = createIconSet(true);
 
+const getPharmacyIcon = (
+  pharmacie: Pharmacie,
+  isOnDuty: boolean,
+  now: Date,
+  isPinned: boolean,
+) => {
+  const icons = isPinned ? pinnedIcons : pharmacyIcons;
+  if (isOnDuty) return icons.duty;
+  return getStatutOuverture(pharmacie.horaires, false, now).ouverte
+    ? icons.normal
+    : icons.closed;
+};
 // De garde en priorité ; « fermée » seulement si les horaires disent clairement fermée
 // (horaires absents = icône normale). Règle à ajuster quand l'ouverture/fermeture sera définie.
-const getPharmacyIcon = (pharmacie: Pharmacie, isOnDuty: boolean) => {
-  if (isOnDuty) return pharmacyIcons.onDuty;
-  const { ouverte } = getStatutOuverture(pharmacie.horaires);
-  return ouverte === false ? pharmacyIcons.closed : pharmacyIcons.normal;
-};
+
 
 delete (L.Icon.Default.prototype as any)._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -98,7 +121,7 @@ L.Icon.Default.mergeOptions({
 
 // Déplacements de la carte : un peu plus lents et plus doux que ceux de Leaflet par défaut
 const FLY_OPTIONS = { duration: 1.1, easeLinearity: 0.2 };
-
+const getUserZoom = () => (window.innerWidth < 768 ? 15 : 16);
 // Petit rebond du marqueur cliqué (classe CSS .marker-bounce, retirée à la fin de l'animation)
 const bounceMarker = (marker: L.Marker) => {
   const el = marker.getElement();
@@ -143,7 +166,7 @@ const LocateControl = ({
 
   const flyToUser = (position: [number, number]) => {
     map.once("moveend", () => setIsLocating(false));
-    map.flyTo(position, 17, FLY_OPTIONS);
+    map.flyTo(position, getUserZoom(), FLY_OPTIONS);
   };
 
   const handleLocate = () => {
@@ -203,7 +226,7 @@ const CenterOnUser = ({
   useEffect(() => {
     if (userPosition && !done.current) {
       done.current = true;
-      map.flyTo(userPosition, 16, FLY_OPTIONS);
+      map.flyTo(userPosition, getUserZoom(), FLY_OPTIONS);
     }
   }, [map, userPosition]);
 
@@ -285,6 +308,50 @@ type MapViewProps = {
   route: Itineraire | null;
   routeProfile: Profile;
   gardeIds: Set<string>;
+  destinationId: string | null;
+};
+
+const CENTER_RADIUS_PX = 150;
+const MIN_LABEL_ZOOM = 14;
+const CenterTracker = ({
+  pharmacies,
+  onChange,
+}: {
+  pharmacies: Pharmacie[];
+  onChange: (id: string | null) => void;
+}) => {
+  const map = useMap();
+
+  useEffect(() => {
+    const update = () => {
+      const center = map.getSize().divideBy(2);
+      let closestId: string | null = null;
+      let minDistance = CENTER_RADIUS_PX;
+
+      if (map.getZoom() >= MIN_LABEL_ZOOM) {
+        for (const pharmacy of pharmacies) {
+          const point = map.latLngToContainerPoint([
+            Number(pharmacy.latitude),
+            Number(pharmacy.longitude),
+          ]);
+          const distance = center.distanceTo(point);
+          if (distance < minDistance) {
+            closestId = pharmacy.id;
+            minDistance = distance;
+          }
+        }
+      }
+      onChange(closestId);
+    };
+
+    update();
+    map.on("moveend", update);
+    return () => {
+      map.off("moveend", update);
+    };
+  }, [map, pharmacies, onChange]);
+
+  return null;
 };
 
 export const MapView = ({
@@ -294,10 +361,14 @@ export const MapView = ({
   route,
   routeProfile,
   gardeIds,
+  destinationId,
 }: MapViewProps) => {
   const mapId = useId();
   const [pharmacies, setPharmacies] = useState<Pharmacie[]>([]);
-
+  const now = useNow();
+  const [centeredId, setCenteredId] = useState<string | null>(null);
+  // près des constantes, dans MapView
+  const canHover = window.matchMedia("(hover: hover)").matches;
   useEffect(() => {
     const fetchPharmacies = async () => {
       const data = await getPharmacies();
@@ -332,21 +403,45 @@ export const MapView = ({
           <Marker
             key={pharmacie.id}
             position={[Number(pharmacie.latitude), Number(pharmacie.longitude)]}
-            icon={getPharmacyIcon(pharmacie, gardeIds.has(pharmacie.id))}
+            icon={getPharmacyIcon(
+              pharmacie,
+              gardeIds.has(pharmacie.id),
+              now,
+              pharmacie.id === destinationId,
+            )}
             eventHandlers={{
               click: (e) => {
                 bounceMarker(e.target as L.Marker);
                 onSelectPharmacie(pharmacie);
               },
             }}
-          />
+          >
+            {(canHover || pharmacie.id === centeredId) && (
+              <Tooltip
+                permanent={!canHover}
+                direction="top"
+                offset={[0, -30]}
+                className="pharmacy-tooltip"
+              >
+                {pharmacie.nom}
+              </Tooltip>
+            )}
+          </Marker>
         ))}
         <InvalidateMapSize />
         <MarkerScaleByZoom />
         <CenterOnUser userPosition={userPosition} />
-
+        {!canHover && (
+          <CenterTracker
+            pharmacies={pharmacies}
+            onChange={setCenteredId}
+          />
+        )}{" "}
         <FlyToTarget target={mapTarget} />
-        <RouteLayer route={route} profile={routeProfile} />
+        <RouteLayer
+          route={route}
+          profile={routeProfile}
+        />
         <LocateControl userPosition={userPosition} />
       </MapContainer>
     </div>

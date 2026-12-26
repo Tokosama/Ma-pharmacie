@@ -1,5 +1,6 @@
 import { motion } from "motion/react";
 import { Pharmacie } from "@/types/pharmacie";
+import { parsePharmacyName } from "@/lib/parsePharmacyName";
 
 type SearchResultsProps = {
   results: Pharmacie[] | null;
@@ -43,7 +44,7 @@ export const SearchResults = ({ results, error, onSelect }: SearchResultsProps) 
       </motion.p>
     );
   }
-
+const {label,name } = parsePharmacyName()
   return (
     <ul
       // Nouvelle recherche = nouvelle liste : la cascade rejoue
@@ -70,7 +71,7 @@ export const SearchResults = ({ results, error, onSelect }: SearchResultsProps) 
             />
             {/* Le texte se décale un peu vers la droite au survol */}
             <span className="font-medium text-primary-800 transition-transform duration-300 ease-smooth group-hover:translate-x-1">
-              Pharmacie {pharmacie.nom}
+             {parsePharmacyName(pharmacie.nom).label}  {parsePharmacyName(pharmacie.nom).name}
             </span>
             <span className="text-sm text-neutral-400 transition-transform duration-300 ease-smooth group-hover:translate-x-1">
               {pharmacie.adresse}

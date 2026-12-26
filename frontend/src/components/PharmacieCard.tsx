@@ -18,6 +18,8 @@ import { AnimatePresence, motion } from "motion/react";
 import { Button } from "./Button";
 import { getStatutOuverture } from "@/lib/horaires";
 import { JOURS, Pharmacie } from "@/types/pharmacie";
+import { useNow } from "@/hooks/useNow";
+import { parsePharmacyName } from "@/lib/parsePharmacyName";
 
 // Même image pour toutes les pharmacies, en attendant une image par pharmacie
 const DEFAULT_PHARMACIE_IMAGE = "/pharmacies/default.png";
@@ -47,7 +49,12 @@ const panelVariants = {
       staggerChildren: 0.06,
     },
   },
-  exit: { opacity: 0, y: 24, scale: 0.98, transition: { duration: 0.25, ease } },
+  exit: {
+    opacity: 0,
+    y: 24,
+    scale: 0.98,
+    transition: { duration: 0.25, ease },
+  },
 } as const;
 
 const itemVariants = {
@@ -74,24 +81,27 @@ export const PharmacieCard = ({
   pharmacie,
   isDeGarde,
   onClose,
-  onShowRoute
+  onShowRoute,
 }: PharmacieCardProps) => {
   const [showWeek, setShowWeek] = useState(false);
-  const { ouverte, creneau } = getStatutOuverture(pharmacie.horaires);
-
+  const { label, name } = parsePharmacyName(pharmacie.nom);
+  const now = useNow();
+  const { ouverte, creneau, semaine, parDefaut } = getStatutOuverture(
+    pharmacie.horaires,
+    isDeGarde,
+    now,
+  );
   const infos = [
     {
       key: "horaires",
       Icon: ClipboardClock,
-      content: creneau ? (
-        <>
-          De <span className="text-primary-800">{creneau.ouverture}</span> à{" "}
-          <span className="text-error-600">{creneau.fermeture}</span>
-        </>
-      ) : pharmacie.horaires ? (
-        "Fermée aujourd'hui"
+      content: isDeGarde ? (
+        "De garde : ouverte 24h/24"
       ) : (
-        "Horaires non renseignés"
+        <>
+          {creneau && `${creneau.ouverture} à ${creneau.fermeture}`}
+          {parDefaut && " (horaires indicatifs)"}
+        </>
       ),
       onClick: pharmacie.horaires ? () => setShowWeek((v) => !v) : undefined,
       trailing: pharmacie.horaires ? (
@@ -102,7 +112,11 @@ export const PharmacieCard = ({
       details: pharmacie.horaires ? (
         <AnimatePresence initial={false}>
           {showWeek && (
-            <motion.div key="week" className="overflow-hidden" {...weekAnimation}>
+            <motion.div
+              key="week"
+              className="overflow-hidden"
+              {...weekAnimation}
+            >
               <dl className="pt-3 space-y-1 pl-10 text-sm">
                 {JOURS.map((jour) => {
                   const c = pharmacie.horaires?.[jour];
@@ -112,7 +126,9 @@ export const PharmacieCard = ({
                       className="flex justify-between gap-4"
                     >
                       <dt className="capitalize">{jour}</dt>
-                      <dd>{c ? `${c.ouverture} - ${c.fermeture}` : "Fermée"}</dd>
+                      <dd>
+                        {c ? `${c.ouverture} - ${c.fermeture}` : "Fermée"}
+                      </dd>
                     </div>
                   );
                 })}
@@ -186,22 +202,20 @@ export const PharmacieCard = ({
               variants={itemVariants}
               className="tablet:col-span-2 desktop:col-span-1 desktop:col-start-1 desktop:row-start-1"
             >
-              <p className="text-neutral-600 tablet:text-2xl">Pharmacie</p>
+              <p className="text-neutral-600 tablet:text-2xl">{label}</p>
               <div className="flex items-center justify-between gap-2 desktop:flex-col desktop:items-start desktop:gap-4">
                 <h2 className="bg-linear-to-r from-secondary-500 to-primary-500 bg-clip-text text-3xl font-medium text-transparent drop-shadow-md tablet:text-4xl desktop:text-5xl desktop:py-2">
-                  {pharmacie.nom}
+                  {name}
                 </h2>
-                {true && (
-                  <span
-                    className={`shrink-0 rounded px-2 py-1 text-sm desktop:text-base font-medium font-barlow uppercase shadow-md ${
-                      !ouverte
-                        ? "bg-primary-500/60 text-primary-900"
-                        : "bg-error-200 text-error-700"
-                    }`}
-                  >
-                    {!ouverte ? "Ouverte" : "Fermée"}
-                  </span>
-                )}
+                <span
+                  className={`shrink-0 rounded px-2 py-1 text-sm desktop:text-base font-medium font-barlow uppercase shadow-md ${
+                    ouverte
+                      ? "bg-primary-500/60 text-primary-900"
+                      : "bg-error-200 text-error-700"
+                  }`}
+                >
+                  {ouverte ? "Ouverte" : "Fermée"}
+                </span>
               </div>
             </motion.header>
 
@@ -259,25 +273,18 @@ export const PharmacieCard = ({
               variants={itemVariants}
               className="flex items-center justify-center gap-2 tablet:flex-col tablet:gap-3 desktop:col-start-1 desktop:row-start-3 desktop:flex-row desktop:justify-start desktop:gap-4 desktop:mt-4 "
             >
-              <div className="hidden tablet:block">
-                {isDeGarde ? (
-                  <Shield className="shield-pulse h-5 w-5 shrink-0 drop-shadow-shield text-secondary-600 fill-secondary-600 tablet:h-14 tablet:w-14 desktop:h-18 desktop:w-18 " />
-                ) : (
-                  <ShieldOff className="h-5 w-5 shrink-0 text-error-700 tablet:h-14 tablet:w-14" />
-                )}
-              </div>
               <div
-                className={` flex px-3 py-2 gap-2 text-center text-sm shadow-md tablet:px-6 tablet:py-3 tablet:text-xl desktop:py-2 desktop:max-w-[256px] ${
+                className={` flex  px-3 py-2 gap-2 text-center text-sm shadow-md tablet:px-6 tablet:py-3 tablet:text-xl desktop:py-2  ${
                   isDeGarde
                     ? "bg-secondary-500/20 text-secondary-900"
-                    : "bg-error-300 text-error-700"
+                    : "bg-neutral-300/50 text-neutral-800"
                 }`}
               >
-                <div className="tablet:hidden">
+                <div className="flex justify-center items-center">
                   {isDeGarde ? (
-                    <Shield className="shield-pulse h-5 w-5 shrink-0 drop-shadow-shield text-secondary-600 fill-secondary-600 tablet:h-14 tablet:w-14" />
+                    <Shield className=" h-5 w-5 shrink-0 drop-shadow-shield text-secondary-600 fill-secondary-600 tablet:h-7 tablet:w-7" />
                   ) : (
-                    <ShieldOff className="h-5 w-5 shrink-0 text-error-700 tablet:h-14 tablet:w-14" />
+                    <ShieldOff className="h-5 w-5 shrink-0 text-neutral-700 tablet:h-6  tablet:w-6" />
                   )}
                 </div>
 

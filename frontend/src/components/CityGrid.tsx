@@ -27,22 +27,30 @@ const cityVariants = {
     y: 0,
     scale: 1,
     // Décalage plafonné : avec beaucoup de villes, les dernières n'attendent pas trop
-    transition: { duration: 0.45, ease, delay: 0.1 + Math.min(index * 0.05, 0.5) },
+    transition: {
+      duration: 0.45,
+      ease,
+      delay: 0.1 + Math.min(index * 0.05, 0.5),
+    },
   }),
 };
 
 type CityGridProps = {
   villes: Ville[];
   onSelectCity: (ville: Ville) => void;
+  onClose: () => void;
 };
 
-export const CityGrid = ({ villes, onSelectCity }: CityGridProps) => {
+export const CityGrid = ({ villes, onSelectCity,onClose }: CityGridProps) => {
   return (
     <motion.section
       variants={sectionVariants}
       initial="hidden"
       animate="visible"
       exit="exit"
+      onClick={(e) => {
+        if (!(e.target as HTMLElement).closest("button")) onClose();
+      }}
       className="absolute inset-x-0 bottom-0 top-16 z-20 overflow-y-auto px-3 pb-8 tablet:px-14"
     >
       <motion.h2
@@ -54,7 +62,11 @@ export const CityGrid = ({ villes, onSelectCity }: CityGridProps) => {
 
       <ul className="mx-auto mt-8.5 grid max-w-6xl ta grid-cols-2 gap-x-4 gap-y-5 tablet:grid-cols-3 tablet:gap-x-8 tablet:gap-y-10 desktop:grid-cols-5">
         {villes.map((ville, index) => (
-          <motion.li key={ville.id} custom={index} variants={cityVariants}>
+          <motion.li
+            key={ville.id}
+            custom={index}
+            variants={cityVariants}
+          >
             {/* Survol : la carte se soulève, son ombre grandit, la photo zoome lentement */}
             <button
               type="button"

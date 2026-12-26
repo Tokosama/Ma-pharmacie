@@ -2,7 +2,7 @@
 
 import { MapPinHouse, Search, X } from "lucide-react";
 import Image from "next/image";
-import {  SubmitEvent, useState } from "react";
+import { SubmitEvent, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { SearchResults } from "./SearchResults";
 import { Pharmacie } from "@/types/pharmacie";
@@ -19,14 +19,16 @@ export const Header = ({
   searchError,
   onSelectResult,
   onClearSearch,
+  onSearchStart,
 }: {
   currentView: View;
   onCityClick: () => void;
-  onSearch:(nom:string) =>void
+  onSearch: (nom: string) => void;
   searchResults: Pharmacie[] | null;
   searchError: boolean;
   onSelectResult: (pharmacie: Pharmacie) => void;
   onClearSearch: () => void;
+  onSearchStart: () => void;
 }) => {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
@@ -40,13 +42,13 @@ export const Header = ({
   }
   if (searchError && !shownError) setShownError(true);
   const hasResultsPanel = searchResults !== null || searchError;
-  const [query,setQuery] = useState<string>("")
- 
-  const handleSubmit=(e:SubmitEvent<HTMLFormElement>)=>{
+  const [query, setQuery] = useState<string>("");
+
+  const handleSubmit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if(query.trim().length<2) return;
-    onSearch(query.trim())
-  }
+    if (query.trim().length < 2) return;
+    onSearch(query.trim());
+  };
 
   const handleChange = (value: string) => {
     setQuery(value);
@@ -57,7 +59,6 @@ export const Header = ({
     onSelectResult(pharmacie);
     onClearSearch();
   };
-  
 
   const cityButton = (
     <button
@@ -103,13 +104,19 @@ export const Header = ({
                 <motion.button
                   className="tap rounded-md hover:scale-110"
                   aria-label="Ouvrir la recherche"
-                  onClick={() => setIsSearchOpen(true)}
+                  onClick={() => {
+                    setIsSearchOpen(true);
+                    onSearchStart();
+                  }}
                   initial={{ opacity: 0, scale: 0.6 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.6 }}
                   transition={barTransition}
                 >
-                  <Search className="w-6 h-6 text-primary-800" strokeWidth={2} />
+                  <Search
+                    className="w-6 h-6 text-primary-800"
+                    strokeWidth={2}
+                  />
                 </motion.button>
                 <motion.div
                   className="flex"
@@ -164,9 +171,18 @@ export const Header = ({
                   value={query}
                   onChange={(e) => handleChange(e.target.value)}
                   autoFocus
-                  initial={{ clipPath: "inset(0% 100% 0% 0% round 8px)", opacity: 0 }}
-                  animate={{ clipPath: "inset(0% 0% 0% 0% round 8px)", opacity: 1 }}
-                  exit={{ clipPath: "inset(0% 100% 0% 0% round 8px)", opacity: 0 }}
+                  initial={{
+                    clipPath: "inset(0% 100% 0% 0% round 8px)",
+                    opacity: 0,
+                  }}
+                  animate={{
+                    clipPath: "inset(0% 0% 0% 0% round 8px)",
+                    opacity: 1,
+                  }}
+                  exit={{
+                    clipPath: "inset(0% 100% 0% 0% round 8px)",
+                    opacity: 0,
+                  }}
                   transition={barTransition}
                 />
                 <motion.button
@@ -216,13 +232,17 @@ export const Header = ({
             height={41}
             className="h-auto w-44 shrink-0"
           />
-          <form onSubmit={handleSubmit} className="group/search relative ml-auto w-1/2 max-w-180 mr-12">
+          <form
+            onSubmit={handleSubmit}
+            className="group/search relative ml-auto w-1/2 max-w-180 mr-12"
+          >
             {/* Au clic dans le champ : bordure verte, fond plus clair et léger halo vert, en douceur */}
             <input
               className="h-10 w-full rounded-md border border-neutral-100 bg-neutral-100/50 pl-6 pr-10 text-md text-neutral-700 placeholder:text-neutral-500 transition-[border-color,background-color,box-shadow] duration-300 ease-smooth hover:border-neutral-300 focus:border-primary-700 focus:border-2 focus:bg-white/70 focus:shadow-[0_0_0_4px_rgba(0,163,73,0.15)] focus:outline-none"
               placeholder="Ex: Cité arconville, La madone ..."
               type="text"
               value={query}
+              onFocus={onSearchStart}
               onChange={(e) => handleChange(e.target.value)}
             />
             <button
@@ -256,7 +276,6 @@ export const Header = ({
           )}
         </AnimatePresence>
       </div>
-     
     </>
   );
 };
