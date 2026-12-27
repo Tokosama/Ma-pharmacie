@@ -377,6 +377,7 @@ export const MapView = ({
 
     fetchPharmacies();
   }, []);
+  console.count("MapView render");
 
   return (
     <div className="absolute inset-0 z-0 isolate">

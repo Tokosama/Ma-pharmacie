@@ -44,7 +44,6 @@ export const SearchResults = ({ results, error, onSelect }: SearchResultsProps) 
       </motion.p>
     );
   }
-const {label,name } = parsePharmacyName()
   return (
     <ul
       // Nouvelle recherche = nouvelle liste : la cascade rejoue

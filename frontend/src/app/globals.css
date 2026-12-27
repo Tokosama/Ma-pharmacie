@@ -76,8 +76,7 @@
   /*breakpoint*/
 
   --breakpoint-tablet: 48rem; /* 768px */
-  --breakpoint-desktop: 90rem; /* 1440px */
-
+  --breakpoint-desktop: 75rem; /* 1200px */
   /* Animations : mêmes courbes partout (classes ease-smooth, ease-spring) */
   --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1); /* départ vif, arrivée douce */
   --ease-spring: cubic-bezier(
@@ -336,4 +335,3 @@ body {
 .leaflet-tooltip.pharmacy-tooltip::before {
   display: none; /* la flèche blanche opaque jurerait avec le fond translucide */
 }
-

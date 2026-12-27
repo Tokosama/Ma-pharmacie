@@ -20,6 +20,7 @@ import { getStatutOuverture } from "@/lib/horaires";
 import { JOURS, Pharmacie } from "@/types/pharmacie";
 import { useNow } from "@/hooks/useNow";
 import { parsePharmacyName } from "@/lib/parsePharmacyName";
+import { createPortal } from "react-dom";
 
 // Même image pour toutes les pharmacies, en attendant une image par pharmacie
 const DEFAULT_PHARMACIE_IMAGE = "/pharmacies/default.png";
@@ -91,6 +92,18 @@ export const PharmacieCard = ({
     isDeGarde,
     now,
   );
+  const today = new Intl.DateTimeFormat("fr-FR", {
+    weekday: "long",
+    timeZone: "Africa/Porto-Novo",
+  }).format(now);
+  const [anchor, setAnchor] = useState({ top: 0, left: 0, width: 0 });
+
+  const toggleWeek = (event: React.MouseEvent<HTMLElement>) => {
+    const { bottom, left, width } = event.currentTarget.getBoundingClientRect();
+    setAnchor({ top: bottom + 8, left, width });
+    setShowWeek((v) => !v);
+  };
+
   const infos = [
     {
       key: "horaires",
@@ -99,44 +112,80 @@ export const PharmacieCard = ({
         "De garde : ouverte 24h/24"
       ) : (
         <>
-          {creneau && `${creneau.ouverture} à ${creneau.fermeture}`}
-          {parDefaut && " (horaires indicatifs)"}
+          {creneau
+            ? `${creneau.ouverture} à ${creneau.fermeture}`
+            : "Pas d'ouverture aujourd'hui"}
+          {parDefaut && ""}
         </>
       ),
-      onClick: pharmacie.horaires ? () => setShowWeek((v) => !v) : undefined,
-      trailing: pharmacie.horaires ? (
+      onClick: toggleWeek,
+      trailing: (
         <ChevronDown
           className={`h-4 w-4 transition-transform duration-300 ease-smooth ${showWeek ? "rotate-180" : ""}`}
         />
-      ) : null,
-      details: pharmacie.horaires ? (
-        <AnimatePresence initial={false}>
+      ),
+      details: createPortal(
+        <>
           {showWeek && (
-            <motion.div
-              key="week"
-              className="overflow-hidden"
-              {...weekAnimation}
-            >
-              <dl className="pt-3 space-y-1 pl-10 text-sm">
-                {JOURS.map((jour) => {
-                  const c = pharmacie.horaires?.[jour];
-                  return (
-                    <div
-                      key={jour}
-                      className="flex justify-between gap-4"
-                    >
-                      <dt className="capitalize">{jour}</dt>
-                      <dd>
-                        {c ? `${c.ouverture} - ${c.fermeture}` : "Fermée"}
-                      </dd>
-                    </div>
-                  );
-                })}
-              </dl>
-            </motion.div>
+            <div
+              aria-hidden
+              className="fixed inset-0 z-999"
+              onClick={() => setShowWeek(false)}
+            />
           )}
-        </AnimatePresence>
-      ) : null,
+          <AnimatePresence initial={false}>
+            {showWeek && (
+              <motion.div
+                key="week"
+                className="fixed z-1000 overflow-hidden rounded-lg bg-neutral-50/95 text-primary-950 shadow-lg backdrop-blur-md"
+                style={{
+                  left: anchor.left,
+                  width: anchor.width,
+                  // remonte juste ce qu'il faut si l'écran est trop court
+                  top: `min(${anchor.top}px, calc(100dvh - 17rem))`,
+                }}
+                {...weekAnimation}
+              >
+                <dl className="mt-3  space-y-0.5 text-sm">
+                  {JOURS.map((day) => {
+                    const slot = semaine[day];
+                    const isToday = day === today;
+                    return (
+                      <div
+                        key={day}
+                        className={`flex justify-between gap-4 rounded-md px-3 py-1.5 ${
+                          isToday
+                            ? "bg-primary-500/20 font-semibold text-primary-900"
+                            : "text-neutral-700"
+                        }`}
+                      >
+                        <dt className="capitalize">{day}</dt>
+                        <dd
+                          className={`tabular-nums whitespace-nowrap ${slot || isDeGarde ? "" : "text-error-700"}`}
+                        >
+                          {isDeGarde
+                            ? "24h/24"
+                            : slot
+                              ? `${slot.ouverture} – ${slot.fermeture}`
+                              : "Fermée"}
+                        </dd>
+                      </div>
+                    );
+                  })}
+                </dl>
+                {(isDeGarde || parDefaut) && (
+                  <p className="pb-3 px-3 text-xs text-neutral-600">
+                    {isDeGarde
+                      ? "Horaires de la semaine de garde en cours."
+                      : "Horaires indicatifs, à confirmer auprès de la pharmacie."}
+                  </p>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </>,
+        document.body,
+      ),
     },
     {
       key: "telephone",
@@ -194,7 +243,10 @@ export const PharmacieCard = ({
         </button>
 
         {/* Titre et statut */}
-        <div className="max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-xl px-4 py-5 tablet:p-6 desktop:p-12">
+        <div
+          onScroll={() => setShowWeek(false)}
+          className="max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-xl px-4 py-5 tablet:p-6 desktop:p-12"
+        >
           <div className="grid grid-cols-1 gap-4 tablet:grid-cols-2 tablet:gap-x-6 desktop:gap-x-12 desktop:gap-y-4">
             {/* <header>, image, <ul>, statut de garde, <Button> : tout reste tel quel */}
 
@@ -244,13 +296,17 @@ export const PharmacieCard = ({
                   return (
                     <li
                       key={key}
-                      className="px-4 py-4 tablet:px-2"
+                      className="relative px-4 py-4 tablet:px-2"
                     >
                       <Row
                         {...(onClick
                           ? { type: "button" as const, onClick }
                           : {})}
-                        className={`flex w-full items-center gap-4 rounded-md text-left ${onClick ? "tap hover:opacity-75" : ""}`}
+                        className={`flex w-full items-center gap-4 rounded-md text-left ${
+                          onClick
+                            ? "tap relative cursor-pointer hover:opacity-75 after:absolute after:-inset-x-2 after:-inset-y-4 after:content-['']"
+                            : ""
+                        }`}
                       >
                         <Icon
                           className="h-6  text-1 shrink-0 text-neutral-800"
