@@ -83,7 +83,6 @@ export function HomeClient({ initialView }: { initialView: View }) {
       setSearchError(false);
       const data = await getPharmacieByName(nom);
       setSearchResults(data);
-      console.log(data); // pour vérifier, à retirer ensuite
     } catch (err) {
       console.error(err);
       setSearchError(true);

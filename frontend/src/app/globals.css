@@ -209,7 +209,6 @@ body {
     transform 250ms cubic-bezier(0, 0, 0.25, 1),
     opacity 250ms,
     visibility 250ms;
-  will-change: transform;
   user-select: none;
 }
 .hide-closed .pharmacy-marker--closed .pharmacy-pin,
@@ -228,23 +227,33 @@ body {
   filter: brightness(1.05);
 }
 
-/* Au chargement, les pharmacies « tombent » en place, un peu décalées les unes des autres */
+/* Au premier chargement (classe .markers-intro, posée quelques instants par MapView), les
+   pharmacies « tombent » en place, un peu décalées les unes des autres. Ensuite, une pharmacie
+   qui arrive en déplaçant la carte apparaît par un fondu court. */
 .leaflet-marker-icon.pharmacy-marker {
+  animation: marker-fade-in 0.15s ease-out backwards;
+}
+@keyframes marker-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.markers-intro .leaflet-marker-icon.pharmacy-marker {
   animation: marker-drop 0.5s var(--ease-spring) backwards;
 }
-.leaflet-marker-icon.pharmacy-marker:nth-child(6n + 2) {
+.markers-intro .leaflet-marker-icon.pharmacy-marker:nth-child(6n + 2) {
   animation-delay: 0.05s;
 }
-.leaflet-marker-icon.pharmacy-marker:nth-child(6n + 3) {
+.markers-intro .leaflet-marker-icon.pharmacy-marker:nth-child(6n + 3) {
   animation-delay: 0.1s;
 }
-.leaflet-marker-icon.pharmacy-marker:nth-child(6n + 4) {
+.markers-intro .leaflet-marker-icon.pharmacy-marker:nth-child(6n + 4) {
   animation-delay: 0.15s;
 }
-.leaflet-marker-icon.pharmacy-marker:nth-child(6n + 5) {
+.markers-intro .leaflet-marker-icon.pharmacy-marker:nth-child(6n + 5) {
   animation-delay: 0.2s;
 }
-.leaflet-marker-icon.pharmacy-marker:nth-child(6n) {
+.markers-intro .leaflet-marker-icon.pharmacy-marker:nth-child(6n) {
   animation-delay: 0.25s;
 }
 @keyframes marker-drop {

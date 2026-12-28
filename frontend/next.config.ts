@@ -1,12 +1,10 @@
 import type { NextConfig } from "next";
 
+// Une seule configuration : un « module.exports » en plus remplacerait celle-ci
+// (et désactiverait le React Compiler sans prévenir)
 const nextConfig: NextConfig = {
-  /* config options here */
   reactCompiler: true,
+  allowedDevOrigins: ["192.168.100.8"],
 };
 
 export default nextConfig;
-
-module.exports = {
-  allowedDevOrigins: ['192.168.100.8'],
-}

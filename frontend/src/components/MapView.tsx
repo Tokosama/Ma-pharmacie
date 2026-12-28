@@ -13,7 +13,7 @@ import {
   useMap,
 } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
-import { useEffect, useId, useRef, useState } from "react";
+import { memo, useEffect, useId, useMemo, useRef, useState } from "react";
 import { getPharmacies } from "@/lib/api";
 import { Pharmacie } from "@/types/pharmacie";
 import { Itineraire, Profile } from "@/types/itineraire";
@@ -96,17 +96,129 @@ const createIconSet = (isPinned: boolean) => ({
 const pharmacyIcons = createIconSet(false);
 const pinnedIcons = createIconSet(true);
 
-const getPharmacyIcon = (
+const getMarkerType = (
   pharmacie: Pharmacie,
   isOnDuty: boolean,
   now: Date,
-  isPinned: boolean,
-) => {
-  const icons = isPinned ? pinnedIcons : pharmacyIcons;
-  if (isOnDuty) return icons.duty;
+): MarkerType => {
+  if (isOnDuty) return "duty";
   return getStatutOuverture(pharmacie.horaires, false, now).ouverte
-    ? icons.normal
-    : icons.closed;
+    ? "normal"
+    : "closed";
+};
+
+// Une pharmacie prête à placer sur la carte
+type MapMarker = {
+  pharmacie: Pharmacie;
+  position: [number, number];
+  type: MarkerType;
+  isPinned: boolean; // destination de l'itinéraire : toujours affichée
+  icon: L.DivIcon;
+};
+
+// Seules les pharmacies proches de l'écran sont mises sur la carte (et pas tout le pays) :
+// - zone visible + 50 % de marge de chaque côté : une icône est en place avant d'entrer
+//   à l'écran, et un dézoom d'un niveau (qui double la zone) est déjà couvert ;
+// - un niveau de zoom d'avance : les types masqués par le zoom (MIN_VISIBLE_ZOOM) sont
+//   déjà là, cachés par la CSS, quand on zoome d'un niveau, et apparaissent en fondu
+//   (seulement dans la zone visible : en zoomant, on n'en voit qu'une partie).
+const VIEW_MARGIN = 0.5;
+const MOVE_THROTTLE_MS = 150;
+
+const VisibleMarkersTracker = ({
+  markers,
+  onChange,
+}: {
+  markers: MapMarker[];
+  onChange: (update: (current: Set<string>) => Set<string>) => void;
+}) => {
+  const map = useMap();
+
+  useEffect(() => {
+    const compute = () => {
+      const view = map.getBounds();
+      const viewWithMargin = view.pad(VIEW_MARGIN);
+      const zoom = map.getZoom();
+      const ids = new Set<string>();
+      for (const m of markers) {
+        const minZoom = MIN_VISIBLE_ZOOM[m.type];
+        const keep =
+          m.isPinned ||
+          // visible à ce zoom : zone visible + marge
+          (zoom >= minZoom && viewWithMargin.contains(m.position)) ||
+          // visible seulement au zoom suivant : zone visible sans marge suffit,
+          // car en zoomant on voit une zone plus petite
+          (zoom >= minZoom - 1 && view.contains(m.position));
+        if (keep) ids.add(m.pharmacie.id);
+      }
+      return ids;
+    };
+    // Nouveau Set seulement si la liste change : sinon, aucun rendu
+    const sameIds = (a: Set<string>, b: Set<string>) =>
+      a.size === b.size && [...a].every((id) => b.has(id));
+    const apply = (addOnly: boolean) =>
+      onChange((current) => {
+        const next = compute();
+        if (addOnly) current.forEach((id) => next.add(id));
+        return sameIds(current, next) ? current : next;
+      });
+
+    // Pendant le déplacement : on ajoute seulement (au plus toutes les 150 ms) ;
+    // à l'arrêt : on retire aussi celles qui sont loin
+    let lastRun = 0;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const onMove = () => {
+      const wait = MOVE_THROTTLE_MS - (Date.now() - lastRun);
+      if (wait <= 0) {
+        lastRun = Date.now();
+        apply(true);
+      } else if (!timer) {
+        timer = setTimeout(() => {
+          timer = null;
+          lastRun = Date.now();
+          apply(true);
+        }, wait);
+      }
+    };
+    const onMoveEnd = () => {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      apply(false);
+    };
+
+    apply(false);
+    map.on("move", onMove);
+    map.on("moveend", onMoveEnd);
+    return () => {
+      if (timer) clearTimeout(timer);
+      map.off("move", onMove);
+      map.off("moveend", onMoveEnd);
+    };
+  }, [map, markers, onChange]);
+
+  return null;
+};
+
+// Au premier affichage des pharmacies, elles « tombent » en place (classe .markers-intro) ;
+// ensuite, une icône qui arrive en déplaçant la carte apparaît par un simple fondu
+const INTRO_DURATION_MS = 1200;
+const MarkersIntro = ({ ready }: { ready: boolean }) => {
+  const map = useMap();
+  const done = useRef(false);
+
+  useEffect(() => {
+    if (!ready || done.current) return;
+    done.current = true;
+    const container = map.getContainer();
+    container.classList.add("markers-intro");
+    // Pas d'annulation au démontage : la classe doit toujours finir par être retirée
+    setTimeout(
+      () => container.classList.remove("markers-intro"),
+      INTRO_DURATION_MS,
+    );
+  }, [map, ready]);
+
+  return null;
 };
 // De garde en priorité ; « fermée » seulement si les horaires disent clairement fermée
 // (horaires absents = icône normale). Règle à ajuster quand l'ouverture/fermeture sera définie.
@@ -354,6 +466,55 @@ const CenterTracker = ({
   return null;
 };
 
+// Une icône de pharmacie. « memo » : elle n'est redessinée que si ses propres données changent
+// (son icône, son étiquette), pas à chaque changement ailleurs dans la page.
+// La position doit rester le même tableau d'un rendu à l'autre : un nouveau tableau ferait
+// replacer l'icône par Leaflet, pour rien.
+const PharmacyMarker = memo(function PharmacyMarker({
+  pharmacie,
+  position,
+  icon,
+  showLabel,
+  permanentLabel,
+  onSelect,
+}: {
+  pharmacie: Pharmacie;
+  position: [number, number];
+  icon: L.DivIcon;
+  showLabel: boolean;
+  permanentLabel: boolean;
+  onSelect: (pharmacie: Pharmacie) => void;
+}) {
+  const eventHandlers = useMemo(
+    () => ({
+      click: (e: L.LeafletMouseEvent) => {
+        bounceMarker(e.target as L.Marker);
+        onSelect(pharmacie);
+      },
+    }),
+    [onSelect, pharmacie],
+  );
+
+  return (
+    <Marker
+      position={position}
+      icon={icon}
+      eventHandlers={eventHandlers}
+    >
+      {showLabel && (
+        <Tooltip
+          permanent={permanentLabel}
+          direction="top"
+          offset={[0, -30]}
+          className="pharmacy-tooltip"
+        >
+          {pharmacie.nom}
+        </Tooltip>
+      )}
+    </Marker>
+  );
+});
+
 export const MapView = ({
   onSelectPharmacie,
   mapTarget,
@@ -367,8 +528,10 @@ export const MapView = ({
   const [pharmacies, setPharmacies] = useState<Pharmacie[]>([]);
   const now = useNow();
   const [centeredId, setCenteredId] = useState<string | null>(null);
-  // près des constantes, dans MapView
-  const canHover = window.matchMedia("(hover: hover)").matches;
+  // Souris (survol possible) ou écran tactile : lu une seule fois
+  const [canHover] = useState(
+    () => window.matchMedia("(hover: hover)").matches,
+  );
   useEffect(() => {
     const fetchPharmacies = async () => {
       const data = await getPharmacies();
@@ -377,6 +540,36 @@ export const MapView = ({
 
     fetchPharmacies();
   }, []);
+
+  // Positions calculées une seule fois par liste de pharmacies
+  const positions = useMemo(
+    () =>
+      new Map(
+        pharmacies.map((p) => [
+          p.id,
+          [Number(p.latitude), Number(p.longitude)] as [number, number],
+        ]),
+      ),
+    [pharmacies],
+  );
+  // Type (garde, ouverte, fermée) et icône de chaque pharmacie, recalculés chaque minute
+  const markers = useMemo<MapMarker[]>(
+    () =>
+      pharmacies.map((pharmacie) => {
+        const type = getMarkerType(pharmacie, gardeIds.has(pharmacie.id), now);
+        const isPinned = pharmacie.id === destinationId;
+        return {
+          pharmacie,
+          position: positions.get(pharmacie.id)!,
+          type,
+          isPinned,
+          icon: (isPinned ? pinnedIcons : pharmacyIcons)[type],
+        };
+      }),
+    [pharmacies, positions, gardeIds, now, destinationId],
+  );
+  // Pharmacies réellement posées sur la carte (proches de l'écran), voir VisibleMarkersTracker
+  const [visibleIds, setVisibleIds] = useState<Set<string>>(() => new Set());
 
   return (
     <div className="absolute inset-0 z-0 isolate">
@@ -390,6 +583,9 @@ export const MapView = ({
         <TileLayer
           url={`https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=${process.env.NEXT_PUBLIC_CARTO_API_KEY}`}
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+          // Garde 4 rangées de tuiles autour de l'écran (2 par défaut) : revenir en arrière
+          // après un glissement ne les recharge pas
+          keepBuffer={4}
         />
         {userPosition && (
           <Marker
@@ -399,35 +595,25 @@ export const MapView = ({
             <Popup>Vous êtes ici</Popup>
           </Marker>
         )}
-        {pharmacies.map((pharmacie) => (
-          <Marker
-            key={pharmacie.id}
-            position={[Number(pharmacie.latitude), Number(pharmacie.longitude)]}
-            icon={getPharmacyIcon(
-              pharmacie,
-              gardeIds.has(pharmacie.id),
-              now,
-              pharmacie.id === destinationId,
-            )}
-            eventHandlers={{
-              click: (e) => {
-                bounceMarker(e.target as L.Marker);
-                onSelectPharmacie(pharmacie);
-              },
-            }}
-          >
-            {(canHover || pharmacie.id === centeredId) && (
-              <Tooltip
-                permanent={!canHover}
-                direction="top"
-                offset={[0, -30]}
-                className="pharmacy-tooltip"
-              >
-                {pharmacie.nom}
-              </Tooltip>
-            )}
-          </Marker>
-        ))}
+        <MarkersIntro ready={pharmacies.length > 0} />
+        {markers.map(
+          ({ pharmacie, position, icon }) =>
+            visibleIds.has(pharmacie.id) && (
+              <PharmacyMarker
+                key={pharmacie.id}
+                pharmacie={pharmacie}
+                position={position}
+                icon={icon}
+                showLabel={canHover || pharmacie.id === centeredId}
+                permanentLabel={!canHover}
+                onSelect={onSelectPharmacie}
+              />
+            ),
+        )}
+        <VisibleMarkersTracker
+          markers={markers}
+          onChange={setVisibleIds}
+        />
         <InvalidateMapSize />
         <MarkerScaleByZoom />
         <CenterOnUser userPosition={userPosition} />
@@ -436,7 +622,7 @@ export const MapView = ({
             pharmacies={pharmacies}
             onChange={setCenteredId}
           />
-        )}{" "}
+        )}
         <FlyToTarget target={mapTarget} />
         <RouteLayer
           route={route}
