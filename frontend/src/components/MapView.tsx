@@ -125,6 +125,14 @@ type MapMarker = {
 const VIEW_MARGIN = 0.5;
 const MOVE_THROTTLE_MS = 150;
 
+// Mode test (adresse du site + « ?debug-zone ») : la zone est réduite au centre de l'écran
+// (30 % retirés de chaque côté) et dessinée en rouge, pour voir les pharmacies
+// arriver et partir. Sans ce paramètre, rien ne change.
+const DEBUG_ZONE =
+  typeof window !== "undefined" &&
+  new URLSearchParams(window.location.search).has("debug-zone");
+const DEBUG_ZONE_PAD = -0.3;
+
 const VisibleMarkersTracker = ({
   markers,
   onChange,
@@ -135,9 +143,22 @@ const VisibleMarkersTracker = ({
   const map = useMap();
 
   useEffect(() => {
+    const debugRect = DEBUG_ZONE
+      ? L.rectangle(map.getBounds().pad(DEBUG_ZONE_PAD), {
+          color: "#dc2626",
+          weight: 2,
+          dashArray: "6 6",
+          fill: false,
+          interactive: false,
+        }).addTo(map)
+      : null;
+
     const compute = () => {
-      const view = map.getBounds();
-      const viewWithMargin = view.pad(VIEW_MARGIN);
+      const view = DEBUG_ZONE
+        ? map.getBounds().pad(DEBUG_ZONE_PAD)
+        : map.getBounds();
+      const viewWithMargin = DEBUG_ZONE ? view : view.pad(VIEW_MARGIN);
+      debugRect?.setBounds(view);
       const zoom = map.getZoom();
       const ids = new Set<string>();
       for (const m of markers) {
@@ -191,6 +212,7 @@ const VisibleMarkersTracker = ({
     map.on("moveend", onMoveEnd);
     return () => {
       if (timer) clearTimeout(timer);
+      debugRect?.remove();
       map.off("move", onMove);
       map.off("moveend", onMoveEnd);
     };
