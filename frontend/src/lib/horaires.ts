@@ -1,6 +1,6 @@
 import { Creneau, Horaires, JOURS, JourSemaine } from "@/types/pharmacie";
 
-const SEMAINE: Creneau = { ouverture: "07:00", fermeture: "22:00" };
+const SEMAINE: Creneau = { ouverture: "07:00", fermeture: "23:00" };
 
 export const HORAIRES_PAR_DEFAUT: Horaires = {
   lundi: SEMAINE, mardi: SEMAINE, mercredi: SEMAINE, jeudi: SEMAINE,
